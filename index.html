@@ -107,15 +107,31 @@ nav button i{font-style:normal;margin-right:5px}
 .drop{border:2px dashed var(--ln);border-radius:10px;padding:18px;text-align:center;color:var(--mu);cursor:pointer;display:block}
 .drop:hover{border-color:var(--y)}
 #btnInstall{display:none}
+.tipbox{position:absolute;top:4px;z-index:3;background:#262c34f2;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:12px;min-width:150px;pointer-events:auto;box-shadow:0 6px 18px #0009}
+.tipbox b{display:block;font-size:12.5px}.tipbox .btn{margin-top:6px;width:100%}
+.fig.eq{touch-action:pan-y;cursor:crosshair}
+.cal .d[data-day],.dbars .col[data-day]{cursor:pointer}
+#jView button{padding:8px 12px}#jView button.on{background:var(--y);color:#000}
+#v-journal.jvt .jtable-wrap{display:block!important}#v-journal.jvt .jcards{display:none!important}
+#v-journal.jvc .jtable-wrap{display:none!important}#v-journal.jvc .jcards{display:grid!important;gap:10px}
+.tbl.jt td,.tbl.jt th{padding:7px 8px}.tbl.jt tr.sum td{font-weight:700;border-top:1px solid var(--ln);background:var(--p2)}
+.vio{display:inline-block;font-size:11px;border-radius:5px;padding:1px 6px;margin:2px 3px 0 0;background:#f6465d1c;color:#ff8a98}
+.vio.ok{background:#0ecb811c;color:#5fe3ad}
+.trow{padding:9px 0;border-bottom:1px solid #1f242b}.trow:last-of-type{border-bottom:0}
+.rule{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid #1f242b}.rule:last-child{border:0}
+.rule .no{width:26px;height:26px;border-radius:7px;background:var(--y);color:#000;font-weight:700;display:grid;place-items:center;font-size:13px}
+.rule b{display:block}.rule .why{font-size:12.5px;color:var(--mu)}.rule .gain{font-size:12px;margin-top:3px}
+.verdict{font-size:15px;line-height:1.55}.verdict b{color:var(--y)}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.cmp div{background:var(--p2);border-radius:8px;padding:8px 10px}.cmp .l{font-size:11px;color:var(--mu)}
 @media(max-width:700px){
  header{backdrop-filter:none;background:#0b0e11}
  .hbar{padding:8px 12px}.logo{font-size:14px}.conn span:last-child{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  nav{position:fixed;left:0;right:0;bottom:0;background:#11151a;border-top:1px solid var(--ln);padding:0 2px env(safe-area-inset-bottom);justify-content:space-around;z-index:40}
- nav button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;padding:7px 2px 6px;border-bottom:0;border-top:2px solid transparent}
+ nav button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9.5px;padding:7px 1px 6px;border-bottom:0;border-top:2px solid transparent}
  nav button i{margin:0;font-size:18px}nav button.on{border-top-color:var(--y)}
  main{padding:12px 10px 92px}
  .jtable-wrap{display:none}.jcards{display:grid;gap:10px}
- .modal{padding:0}.modal .card{min-height:100%;border-radius:0;padding-bottom:90px}
+ .modal{padding:0}.modal > .card{min-height:100%;border-radius:0;padding-bottom:90px}
  .toasts{left:10px;right:10px;bottom:78px;max-width:none}
  h2{font-size:18px}
 }
@@ -131,6 +147,7 @@ nav button i{font-style:normal;margin-right:5px}
   </div>
   <nav id="nav">
     <button data-v="dash" class="on"><i>📊</i><span>Evaluasi</span></button>
+    <button data-v="coach"><i>🎯</i><span>Perbaikan</span></button>
     <button data-v="journal"><i>📝</i><span>Jurnal</span></button>
     <button data-v="live"><i>⚡</i><span>Live</span></button>
     <button data-v="scan"><i>🔍</i><span>Scanner</span></button>
@@ -149,6 +166,13 @@ nav button i{font-style:normal;margin-right:5px}
   <div id="dashBody"></div>
 </section>
 
+<!-- ================= COACH ================= -->
+<section class="view" id="v-coach">
+  <div class="flex"><h2>Perbaikan &amp; Rencana Trading</h2></div>
+  <div class="dtabs" id="coachPer"><button class="tag" data-p="1">Hari ini</button><button class="tag on" data-p="3">3 hari</button><button class="tag" data-p="7">7 hari</button><button class="tag" data-p="30">30 hari</button><button class="tag" data-p="all">Semua</button></div>
+  <div id="coachBody"></div>
+</section>
+
 <!-- ================= JOURNAL ================= -->
 <section class="view" id="v-journal">
   <div class="flex"><h2>Jurnal Trading</h2><span class="sp"></span>
@@ -161,8 +185,12 @@ nav button i{font-style:normal;margin-right:5px}
       <select id="fStatus" style="width:auto"><option value="">Semua status</option><option value="open">Masih terbuka</option><option value="closed">Sudah ditutup</option></select>
       <select id="fSide" style="width:auto"><option value="">Long &amp; Short</option><option>LONG</option><option>SHORT</option></select>
       <select id="fRes" style="width:auto"><option value="">Profit &amp; Loss</option><option value="w">Hanya profit</option><option value="l">Hanya loss</option></select>
+      <select id="fPer" style="width:auto"><option value="">Semua waktu</option><option value="1">Hari ini</option><option value="3">3 hari</option><option value="7">7 hari</option><option value="30">30 hari</option></select>
+      <select id="fSort" style="width:auto"><option value="closeTime:-1">Urut: terbaru ditutup</option><option value="closeTime:1">Urut: terlama</option><option value="pnl:-1">Urut: profit terbesar</option><option value="pnl:1">Urut: loss terbesar</option><option value="roe:-1">Urut: ROE tertinggi</option><option value="roe:1">Urut: ROE terendah</option><option value="hold:-1">Urut: durasi terlama</option><option value="symbol:1">Urut: nama koin</option></select>
+      <div class="seg" id="jView" style="width:auto"><button data-j="t">Tabel</button><button data-j="c">Kartu</button></div>
       <span class="sp"></span><span class="note" id="jCount"></span>
     </div>
+    <div id="jSum" class="flex note" style="margin:0 0 8px;gap:14px"></div>
     <div class="scroll jtable-wrap"><table class="tbl" id="jTable"></table></div>
     <div class="jcards" id="jCards"></div>
   </div>
@@ -245,6 +273,7 @@ nav button i{font-style:normal;margin-right:5px}
         <div><label>Jumlah koin dianalisis scanner</label><select id="sScanN"><option>30</option><option>50</option><option>80</option></select></div>
         <div><label>Refresh scanner otomatis</label><select id="sScanAuto"><option value="0">Mati</option><option value="3">3 menit</option><option value="5">5 menit</option><option value="15">15 menit</option></select></div>
         <div><label>Modal awal (USDT, untuk % growth)</label><input id="sCapital" type="number" step="any"></div>
+        <div><label>Pergantian hari (PnL harian)</label><select id="sDayB"><option value="utc">00.00 UTC (07.00 WIB) seperti Binance</option><option value="local">00.00 jam HP</option></select></div>
       </div>
     </div>
     <div class="card">
@@ -283,7 +312,7 @@ nav button i{font-style:normal;margin-right:5px}
   <div class="form" style="margin-top:14px">
     <div><label>Koin (pair futures)</label><input id="tSym" list="symList" placeholder="mis. BTCUSDT" autocomplete="off"></div>
     <div><label>Arah</label><div class="seg" id="tSide"><button class="L on" data-s="LONG">LONG</button><button class="S" data-s="SHORT">SHORT</button></div></div>
-    <div><label>Leverage (x)</label><input id="tLev" type="number" min="1" step="1" value="10"></div>
+    <div><label>Leverage (x)</label><input id="tLev" type="number" min="1" step="1" value="20"></div>
     <div><label>Waktu buka</label><input id="tOpenT" type="datetime-local"></div>
     <div><label>Harga entry</label><input id="tEntry" type="number" step="any"></div>
     <div><label>Margin (USDT)</label><input id="tMargin" type="number" step="any"></div>
@@ -319,7 +348,7 @@ nav button i{font-style:normal;margin-right:5px}
   <div class="flex"><h2 style="margin:0">Import dari Binance</h2><span class="sp"></span><button class="btn sm" data-close>✕</button></div>
   <div class="grid g2" style="margin-top:12px">
     <div>
-      <h3>1. Export riwayat dari Binance</h3>
+      <h3>1. Export riwayat dari Binance</h3><p class="note"><b>Paling akurat:</b> pilih sekaligus <b>Order History</b> + <b>Transaction History</b> (+ Trade History bila ada) untuk periode yang sama. Hasilnya akan sama dengan PNL Analysis Binance, termasuk fee, funding, dan likuidasi.</p>
       <div class="step"><b class="n">a</b><span><b>Aplikasi Binance:</b> buka <i>Futures</i> → ikon <i>Order/Riwayat</i> → tab <i>Riwayat Trade</i> (<i>Trade History</i>) → ikon <i>Export/Unduh</i> → pilih rentang waktu → unduh file CSV/Excel.</span></div>
       <div class="step"><b class="n">b</b><span><b>Web Binance:</b> menu <i>Orders</i> → <i>Futures Order</i> → <i>Trade History</i> → <i>Export</i>. File kadang perlu beberapa menit dibuat, lalu muncul di riwayat unduhan.</span></div>
       <div class="step"><b class="n">c</b><span>Bisa juga file <i>Position History</i> (riwayat posisi). Nama menu bisa sedikit berbeda antarversi; yang dicari adalah riwayat <b>USDⓈ-M Futures</b>.</span></div>
@@ -328,13 +357,13 @@ nav button i{font-style:normal;margin-right:5px}
     </div>
     <div>
       <h3>2. Unggah file</h3>
-      <label class="drop" for="impFile" id="impDrop">📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">atau seret file ke sini</span></label>
-      <input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv" hidden>
+      <label class="drop" for="impFile" id="impDrop">📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">boleh pilih beberapa file sekaligus</span></label>
+      <input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv" multiple hidden>
       <div class="form" style="margin-top:12px">
         <div><label>Jenis file</label><select id="impMode"><option value="fill">Trade History (eksekusi buy/sell)</option><option value="pos">Position History (per posisi)</option><option value="tx">Transaction History (funding &amp; fee)</option></select></div>
         <div><label>Leverage default</label><input id="impLev" type="number" min="1" step="1"></div>
         <div><label>Zona waktu di file</label><select id="impTz"><option value="utc">UTC (bawaan Binance)</option><option value="local">Waktu lokal HP</option></select></div>
-        <div><label>Posisi belum ditutup</label><select id="impOpen"><option value="0">Lewati</option><option value="1">Impor sebagai posisi terbuka</option></select></div>
+        <div><label>Posisi belum ditutup</label><select id="impOpen"><option value="1">Impor sebagai posisi terbuka</option><option value="0">Lewati</option></select></div>
       </div>
     </div>
   </div>
@@ -343,6 +372,10 @@ nav button i{font-style:normal;margin-right:5px}
   <div class="flex" style="margin-top:14px"><button class="btn pri" id="impGo" disabled>Impor trade</button><button class="btn" data-close>Batal</button></div>
 </div></div>
 
+<div class="modal" id="mDay"><div class="card">
+  <div class="flex"><h2 id="dTitle" style="margin:0"></h2><span class="sp"></span><button class="btn sm" data-close>✕</button></div>
+  <div id="dBody" style="margin-top:12px"></div>
+</div></div>
 <datalist id="symList"></datalist><datalist id="setupList"></datalist>
 <div class="toasts" id="toasts"></div>
 
@@ -354,7 +387,7 @@ const WSB = 'wss://fstream.binance.com/stream?streams=';
 const LS = { t:'fj_trades', a:'fj_alerts', s:'fj_settings', l:'fj_log' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Gagal menyimpan: penyimpanan browser penuh/diblokir', 'bad'); } };
-const DEF = { sound:1, lossRoe:-30, winRoe:50, move:2, liq:3, near:0.6, fee:0.05, autoFee:1, scanN:50, scanAuto:5, capital:'', defLev:10 };
+const DEF = { sound:1, lossRoe:-30, winRoe:50, move:2, liq:3, near:0.6, fee:0.05, autoFee:1, scanN:50, scanAuto:5, capital:'', defLev:20, jView:'t', dayBound:'utc' };
 let trades = load(LS.t, []), alerts = load(LS.a, []), S = { ...DEF, ...load(LS.s, {}) }, logs = load(LS.l, []);
 const MISTAKES = ['Tanpa stop loss','Geser stop loss','Entry terlalu cepat','Entry terlambat (kejar harga)','Leverage terlalu besar','Ukuran posisi terlalu besar','Cut profit terlalu cepat','Tahan posisi rugi','Melawan tren','Tidak sesuai rencana','Overtrading'];
 const market = { symbols: [], tick: {}, fund: {}, mark: {}, hist: {}, ana: {}, ok: false, src: 'fut', err: '' };
@@ -536,7 +569,7 @@ function stats(list) {
   list.forEach(t => { eq += t.c.pnl; peak = Math.max(peak, eq); mdd = Math.max(mdd, peak - eq); curve.push({ t: t.closeTime, v: eq }); });
   let ws_ = 0, ls_ = 0, mw = 0, ml = 0; list.forEach(t => { if (t.c.pnl > 0) { ws_++; ls_ = 0; mw = Math.max(mw, ws_); } else { ls_++; ws_ = 0; ml = Math.max(ml, ls_); } });
   return { n: list.length, net: sum(p), wr: list.length ? w.length / list.length * 100 : 0, pf: gl ? gw / gl : (gw ? Infinity : 0),
-    aw: avg(w.map(t => t.c.pnl)), al: avg(lo.map(t => t.c.pnl)), gw, gl, mdd, curve, mw, ml, fee: sum(list.map(t => t.c.fee || 0)), fund: sum(list.map(t => t.c.funding || 0)),
+    aw: avg(w.map(t => t.c.pnl)), al: avg(lo.map(t => t.c.pnl)), gw, gl, mdd, curve, mw, ml, fee: sum(list.map(t => t.c.fee || 0)), liqf: sum(list.map(t => t.liqFee || 0)), fund: sum(list.map(t => t.c.funding || 0)),
     best: list.reduce((a, b) => !a || b.c.pnl > a.c.pnl ? b : a, null), worst: list.reduce((a, b) => !a || b.c.pnl < a.c.pnl ? b : a, null),
     exp: avg(p), holdW: avg(w.map(t => t.c.hold).filter(x => x != null)), holdL: avg(lo.map(t => t.c.hold).filter(x => x != null)),
     lev: avg(list.map(t => t.lev || 1)), hold: avg(list.map(t => t.c.hold).filter(x => x != null)) };
@@ -600,6 +633,13 @@ function insights(list, st) {
   if (st.worst && st.gl > 0 && -st.worst.c.pnl / st.gl > 0.3 && st.n >= 6) add('bad', 'Satu trade menyumbang ' + f2(-st.worst.c.pnl / st.gl * 100, 0) + '% dari seluruh kerugian', normSym(st.worst.symbol) + ' ' + st.worst.side + ' ' + usd(st.worst.c.pnl) + ' pada ' + fdt(st.worst.closeTime) + '. Batasi risiko per trade maks 1–2% modal.');
   if (st.fund && Math.abs(st.fund) > 1) { const fc = groupBy(list.filter(t => t.c.funding), t => normSym(t.symbol)).map(g => ({ k: g.k, f: sum(g.list.map(t => t.c.funding)) })).sort((a, b) => a.f - b.f);
     add(st.fund < 0 && -st.fund > Math.max(st.gw, 1) * .1 ? 'bad' : 'info', 'Funding ' + (st.fund < 0 ? 'yang kamu bayar: ' : 'yang kamu terima: ') + usd(st.fund), (st.fund < 0 ? 'Biaya ini setara ' + f2(-st.fund / Math.max(st.gw, 1) * 100, 0) + '% dari profit kotor. ' : '') + 'Terbesar: ' + fc.slice(0, 3).map(x => x.k.replace('USDT', '') + ' ' + usd(x.f)).join(' · ') + '. Koin kecil yang ramai di-short sering punya funding sangat negatif (short membayar long); cek funding sebelum menahan short lama.'); }
+  const lq = list.filter(t => t.liq);
+  if (lq.length) { const byT = groupBy(lq, t => Math.round(t.closeTime / 6e4)), multi = byT.filter(g => g.n > 1);
+    add('bad', 'Terkena likuidasi ' + lq.length + '× dengan total ' + usd(sum(lq.map(t => t.c.pnl))), lq.map(t => normSym(t.symbol).replace('USDT', '') + ' ' + usd(t.c.pnl) + ' (' + fdt(t.closeTime) + ')').join(' · ') + '. ' + (multi.length ? multi[0].n + ' posisi dilikuidasi pada menit yang sama: dengan mode Cross, satu posisi yang rugi besar menghabiskan margin seluruh akun sehingga posisi lain ikut terseret. Gunakan margin Isolated untuk koin volatil, kecilkan ukuran posisi, dan selalu pasang stop loss.' : 'Selalu pasang stop loss jauh sebelum harga likuidasi.') + (st.liqf ? ' Biaya likuidasi (insurance clearance) saja ' + usd(-st.liqf) + '.' : '')); }
+  const ot = {}; list.forEach(t => Object.entries(t.orderTypes || {}).forEach(([k, v]) => ot[k] = (ot[k] || 0) + v)); const totO = sum(Object.values(ot));
+  if (totO >= 10) { const mk = ot.MARKET || 0, stops = Object.entries(ot).filter(([k]) => /STOP|TAKE_PROFIT|TRAILING/.test(k)).reduce((a, [, v]) => a + v, 0);
+    if (!stops) add('bad', 'Tidak ada satu pun order stop loss / take profit tercatat', 'Dari ' + totO + ' order, ' + f2(mk / totO * 100, 0) + '% adalah market order dan tidak ada STOP_MARKET/TAKE_PROFIT. Artinya semua posisi ditutup manual, sehingga saat harga bergerak cepat (atau kamu tidak memantau) kerugian bisa membesar sampai likuidasi. Pasang SL di Binance setiap kali entry.');
+    else if (mk / totO > .8) add('warn', f2(mk / totO * 100, 0) + '% order adalah market order (fee taker)', 'Gunakan limit order untuk entry yang tidak mendesak agar fee lebih murah.'); }
   // time
   const hr = groupBy(list, t => { const h = new Date(t.openTime || t.closeTime).getHours(); return String(Math.floor(h / 4) * 4).padStart(2, '0') + ':00–' + String(Math.floor(h / 4) * 4 + 4).padStart(2, '0') + ':00'; }).filter(g => g.n >= 3);
   if (hr.length >= 2) { const b = hr.reduce((a, c) => c.net > a.net ? c : a), w = hr.reduce((a, c) => c.net < a.net ? c : a);
@@ -700,11 +740,11 @@ function renderDash() {
     <div class="card kpi"><div class="l">Rata-rata untung / rugi</div><div class="v num"><span class="pos">${f2(st.aw)}</span> / <span class="neg">${f2(st.al)}</span></div><div class="s">Rasio ${st.al ? f2(st.aw / -st.al) : '–'}×</div></div>
     <div class="card kpi"><div class="l">Ekspektasi per trade</div><div class="v num ${cls(st.exp)}">${usd(st.exp)}</div><div class="s">rata-rata hasil tiap trade</div></div>
     <div class="card kpi"><div class="l">Max drawdown</div><div class="v num neg">-${f2(st.mdd)} $</div><div class="s">${cap ? pct(-st.mdd / cap * 100) + ' dari modal' : 'penurunan terdalam dari puncak'}</div></div>
-    <div class="card kpi"><div class="l">Fee${st.fund ? ' + funding' : ''}</div><div class="v num">${f2(st.fee)} $${st.fund ? ` <span class="${cls(st.fund)}" style="font-size:15px">${usd(st.fund)}</span>` : ''}</div><div class="s">${st.fund ? 'funding ' + (st.fund < 0 ? 'dibayar' : 'diterima') : st.gw ? f2(st.fee / st.gw * 100, 0) + '% dari profit kotor' : ''}${list.some(t => t.src === 'binance' && !t.txSync) ? ' · fee/funding sebagian perkiraan' : ''}</div></div>
+    <div class="card kpi"><div class="l">Fee${st.fund ? ' + funding' : ''}${st.liqf ? ' + likuidasi' : ''}</div><div class="v num">${f2(st.fee + st.liqf)} $${st.fund ? ` <span class="${cls(st.fund)}" style="font-size:15px">${usd(st.fund)}</span>` : ''}</div><div class="s">${st.fund ? 'funding ' + (st.fund < 0 ? 'dibayar' : 'diterima') : st.gw ? f2(st.fee / st.gw * 100, 0) + '% dari profit kotor' : ''}${list.some(t => t.src === 'binance' && !t.txSync) ? ' · fee/funding sebagian perkiraan' : ''}</div></div>
     <div class="card kpi"><div class="l">Beruntun terpanjang</div><div class="v num"><span class="pos">${st.mw}W</span> · <span class="neg">${st.ml}L</span></div><div class="s">rata-rata tahan ${dur(st.hold)}</div></div>
   </div>
   <div class="grid g2" style="margin-top:14px">
-    <div class="card"><h3>Kurva ekuitas (kumulatif PnL)</h3><div class="fig" id="eqFig"></div></div>
+    <div class="card"><h3>Kurva PnL kumulatif per hari</h3><div class="fig" id="eqFig"></div><div class="note">Ketuk titik/tanggal untuk melihat untung-rugi hari itu.</div></div>
     <div class="card"><div class="flex" style="align-items:flex-end"><div><div class="mu" style="font-size:12px">Skor trading</div><div class="score ${gc}">${g}<span style="font-size:18px" class="mu">/100</span></div></div><span class="sp"></span><div class="note" style="max-width:240px">Gabungan profit factor, win rate, rasio untung/rugi, disiplin stop loss, dan drawdown.</div></div>
       <h3 style="margin-top:14px">Profil trading kamu</h3><div class="prof">${pr.map(([a, b]) => `<span class="pill N" style="font-weight:500;padding:5px 9px"><b class="mu">${a}:</b> ${esc(b)}</span>`).join('')}</div>
       <h3 style="margin-top:14px">Trade terbaik &amp; terburuk</h3>
@@ -717,19 +757,22 @@ function renderDash() {
     <div class="card"><h3>Long vs Short</h3>${barRows(groupBy(list, t => t.side))}<h3 style="margin-top:14px">Per leverage</h3>${barRows(groupBy(list, t => levB(t.lev || 1)).sort((a, b) => parseInt(a.k) - parseInt(b.k)))}</div>
     <div class="card"><h3>Per setup / strategi</h3>${barRows(groupBy(list, t => t.setup || 'Tanpa label').sort((a, b) => b.net - a.net))}<h3 style="margin-top:14px">Per hari</h3>${barRows(groupBy(list, t => new Date(t.closeTime || t.openTime).getDay()).sort((a, b) => a.k - b.k), g => DAYS[g.k])}</div>
   </div>`;
-  lineChart($('#eqFig'), st.curve);
+  eqChart($('#eqFig'), dailyCurve(list));
 }
 
 /* ======================= RENDER: JOURNAL ======================= */
-let sortK = 'openTime', sortD = -1, dashTab = 'sum';
+let sortK = 'closeTime', sortD = -1, dashTab = 'sum';
 function renderJournal() {
   const q = $('#fSearch').value.toLowerCase(), fs = $('#fStatus').value, fside = $('#fSide').value, fr = $('#fRes').value;
   let rows = trades.map(t => ({ ...t, c: calc(t) })).filter(t =>
     (!q || [t.symbol, t.setup, t.notes, t.emo].join(' ').toLowerCase().includes(q)) && (!fs || (fs === 'open' ? t.status !== 'closed' : t.status === 'closed')) &&
-    (!fside || t.side === fside) && (!fr || (t.c.pnl != null && (fr === 'w' ? t.c.pnl > 0 : t.c.pnl <= 0))));
-  const key = { openTime: t => t.openTime, symbol: t => t.symbol, pnl: t => t.c.pnl ?? -1e18, roe: t => t.c.roe ?? -1e18, lev: t => t.lev }[sortK] || (t => t.openTime);
+    (!fside || t.side === fside) && (!fr || (t.c.pnl != null && (fr === 'w' ? t.c.pnl > 0 : t.c.pnl <= 0))) && (!$('#fPer').value || (t.closeTime || t.openTime) >= dayStart(Date.now()) - ($('#fPer').value - 1) * 864e5));
+  $('#v-journal').classList.toggle('jvt', S.jView !== 'c'); $('#v-journal').classList.toggle('jvc', S.jView === 'c'); $$('#jView button').forEach(b => b.classList.toggle('on', b.dataset.j === (S.jView === 'c' ? 'c' : 't')));
+  $('#fSort').value = sortK + ':' + sortD;
+  const key = { openTime: t => t.openTime, closeTime: t => t.closeTime || 9e15, symbol: t => t.symbol, pnl: t => t.c.pnl ?? -1e18, roe: t => t.c.roe ?? -1e18, lev: t => t.lev, hold: t => t.c.hold ?? -1 }[sortK] || (t => t.closeTime || 9e15);
   rows.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * sortD);
   $('#jCount').textContent = rows.length + ' dari ' + trades.length + ' trade';
+  { const cl = rows.filter(t => t.c.pnl != null), w = cl.filter(t => t.c.pnl > 0).length; $('#jSum').innerHTML = cl.length ? `<span>Total PnL <b class="num ${cls(sum(cl.map(t => t.c.pnl)))}">${usd(sum(cl.map(t => t.c.pnl)))}</b></span><span>Win ${f2(w / cl.length * 100, 0)}% (${w}/${cl.length})</span><span>Fee ${f2(sum(cl.map(t => t.c.fee || 0)))} $</span><span>Funding <span class="${cls(sum(cl.map(t => t.c.funding || 0)))}">${usd(sum(cl.map(t => t.c.funding || 0)))}</span></span>` : ''; }
   if (!trades.length) { $('#jTable').innerHTML = '<tr><td class="empty">Belum ada trade. Klik “+ Catat Trade” atau “Import Binance”.</td></tr>'; $('#jCards').innerHTML = '<div class="card empty">Belum ada trade. Ketuk “+ Catat Trade” atau “⬆ Import Binance”.</div>'; return; }
   $('#jCards').innerHTML = rows.slice(0, 300).map(t => { const open = t.status !== 'closed', mk = market.mark[normSym(t.symbol)];
     let pnl = t.c.pnl, roe = t.c.roe; if (open && mk) { pnl = t.c.sd * (mk - t.entry) * t.c.qty; roe = t.c.margin ? pnl / t.c.margin * 100 : null; }
@@ -737,13 +780,14 @@ function renderJournal() {
     <div class="t2"><span class="num">${fp(t.entry)} → ${open ? (mk ? fp(mk) : '…') : fp(t.exit)}</span><span class="num ${cls(roe)}">ROE ${pct(roe, 1)}</span></div>
     <div class="t2"><span>${fdt(t.openTime)} · ${open ? dur(Date.now() - t.openTime) : dur(t.c.hold)}${t.setup ? ' · ' + esc(t.setup) : ''}</span><span><button class="btn sm" data-edit="${t.id}">Edit</button>${open ? ` <button class="btn sm pri" data-closeit="${t.id}">Tutup</button>` : ''}</span></div></div>`; }).join('') + (rows.length > 300 ? '<div class="note">Menampilkan 300 trade terbaru; gunakan filter untuk mencari.</div>' : '');
   const th = (k, t, r) => `<th class="${r ? 'r' : ''}" data-k="${k}">${t}${sortK === k ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>`;
-  $('#jTable').innerHTML = `<tr>${th('openTime', 'Buka')}${th('symbol', 'Koin')}<th>Arah</th>${th('lev', 'Lev', 1)}<th class="r">Entry</th><th class="r">Exit / Mark</th><th class="r">Margin</th>${th('pnl', 'PnL', 1)}${th('roe', 'ROE', 1)}<th class="r">R</th><th>Durasi</th><th>Setup</th><th></th></tr>` +
+  $('#jTable').className = 'tbl jt';
+  $('#jTable').innerHTML = `<tr>${th('closeTime', 'Ditutup')}${th('symbol', 'Koin')}<th>Arah</th>${th('pnl', 'PnL', 1)}${th('roe', 'ROE', 1)}${th('hold', 'Durasi')}<th class="r">Entry</th><th class="r">Exit / Mark</th>${th('lev', 'Lev', 1)}<th class="r">Fee</th><th class="r">Funding</th>${th('openTime', 'Dibuka')}<th>Setup</th><th></th></tr>` +
     rows.map(t => { const open = t.status !== 'closed', mk = market.mark[normSym(t.symbol)];
       let pnl = t.c.pnl, roe = t.c.roe; if (open && mk) { pnl = t.c.sd * (mk - t.entry) * t.c.qty; roe = t.c.margin ? pnl / t.c.margin * 100 : null; }
-      return `<tr><td>${fdt(t.openTime)}</td><td><b>${esc(normSym(t.symbol).replace('USDT', ''))}</b>${open ? ' <span class="pill Y">OPEN</span>' : ''}</td><td><span class="pill ${t.side[0]}">${t.side}</span></td><td class="r num">${t.lev}x</td>
-      <td class="r num">${fp(t.entry)}</td><td class="r num">${open ? (mk ? '<span class="mu">' + fp(mk) + '</span>' : '–') : fp(t.exit)}</td><td class="r num">${f2(t.c.margin)}</td>
-      <td class="r num ${cls(pnl)}">${pnl != null ? usd(pnl) : '–'}${open && pnl != null ? '<span class="mu">*</span>' : ''}</td><td class="r num ${cls(roe)}">${pct(roe, 1)}</td><td class="r num">${t.c.R != null ? f2(t.c.R, 1) + 'R' : '–'}</td>
-      <td>${open ? dur(Date.now() - t.openTime) : dur(t.c.hold)}</td><td>${esc(t.setup || '')}</td><td><button class="btn sm" data-edit="${t.id}">Edit</button> ${open ? `<button class="btn sm" data-closeit="${t.id}">Tutup</button>` : ''}</td></tr>`; }).join('');
+      return `<tr><td>${open ? '<span class="pill Y">OPEN</span>' : fdt(t.closeTime)}</td><td><b>${esc(normSym(t.symbol).replace('USDT', ''))}</b></td><td><span class="pill ${t.side[0]}">${t.side}</span></td>
+      <td class="r num ${cls(pnl)}"><b>${pnl != null ? usd(pnl) : '–'}</b>${open && pnl != null ? '<span class="mu">*</span>' : ''}</td><td class="r num ${cls(roe)}">${pct(roe, 1)}</td><td>${open ? dur(Date.now() - t.openTime) : dur(t.c.hold)}</td>
+      <td class="r num">${fp(t.entry)}</td><td class="r num">${open ? (mk ? '<span class="mu">' + fp(mk) + '</span>' : '–') : fp(t.exit)}</td><td class="r num">${t.lev}x</td>
+      <td class="r num">${t.c.fee != null ? f2(t.c.fee) : '–'}</td><td class="r num ${cls(t.c.funding)}">${t.c.funding ? f2(t.c.funding) : '–'}</td><td>${fdt(t.openTime)}</td><td>${esc(t.setup || '')}</td><td><button class="btn sm" data-edit="${t.id}">Edit</button> ${open ? `<button class="btn sm" data-closeit="${t.id}">Tutup</button>` : ''}</td></tr>`; }).join('');
 }
 
 /* ======================= TRADE MODAL ======================= */
@@ -752,7 +796,7 @@ function openTrade(id, closeNow) {
   editId = id; const t = trades.find(x => x.id === id) || {};
   $('#mTitle').textContent = id ? (closeNow ? 'Tutup posisi' : 'Edit trade') : 'Catat Trade';
   $('#tSym').value = t.symbol || ''; side = t.side || 'LONG'; $$('#tSide button').forEach(b => b.classList.toggle('on', b.dataset.s === side));
-  $('#tLev').value = t.lev || 10; $('#tOpenT').value = toLocalInput(t.openTime || Date.now());
+  $('#tLev').value = t.lev || S.defLev || 20; $('#tOpenT').value = toLocalInput(t.openTime || Date.now());
   $('#tEntry').value = t.entry ?? ''; $('#tMargin').value = t.margin ?? ''; $('#tQty').value = t.qty ?? ''; $('#tSL').value = t.sl ?? ''; $('#tTP').value = t.tp ?? '';
   $('#tStatus').value = closeNow ? 'closed' : (t.status || 'open'); $('#tCloseT').value = t.closeTime ? toLocalInput(t.closeTime) : (closeNow ? toLocalInput(Date.now()) : '');
   $('#tExit').value = t.exit ?? (closeNow ? (market.mark[normSym(t.symbol)] ? +market.mark[normSym(t.symbol)].toPrecision(6) : '') : ''); $('#tPnl').value = t.pnlManual ?? ''; $('#tFee').value = t.fee ?? '';
@@ -787,6 +831,7 @@ function saveTrade() {
   if (!t.symbol || !t.entry || !(t.margin || t.qty)) return toast('Lengkapi koin, harga entry, dan margin/qty', 'bad');
   if (t.status === 'closed' && !t.exit && t.pnlManual == null) return toast('Isi harga exit atau PnL aktual untuk trade yang ditutup', 'bad');
   if (t.status === 'closed' && !t.exit && t.pnlManual != null) { const c = calc({ ...t, status: 'open' }); t.exit = t.entry + c.sd * (t.pnlManual / (c.qty || 1)); }
+  t.levSet = true;
   if (editId) trades = trades.map(x => x.id === editId ? { ...x, ...t } : x); else trades.push({ id: uid(), ...t });
   save(LS.t, trades); $('#mTrade').classList.remove('on'); toast('Trade tersimpan', 'good'); refreshAll(); wsSync();
 }
@@ -944,7 +989,7 @@ function renderAlertsCur() { const s = normSym($('#aSym').value); $('#aCur').tex
 function renderLog() { $('#logList').innerHTML = logs.length ? logs.map(l => `<div class="ins ${l.kind === 'good' ? 'good' : l.kind === 'bad' ? 'bad' : 'warn'}"><i>${l.kind === 'good' ? '✓' : '!'}</i><div><b>${esc(l.title)}</b><span>${esc(l.body)} · ${fdt(l.t)}</span></div></div>`).join('') : '<div class="note">Belum ada notifikasi.</div>'; }
 
 /* ======================= SETTINGS ======================= */
-const SETMAP = { sSound: 'sound', sLossRoe: 'lossRoe', sWinRoe: 'winRoe', sMove: 'move', sLiq: 'liq', sNear: 'near', sFee: 'fee', sAutoFee: 'autoFee', sScanN: 'scanN', sScanAuto: 'scanAuto', sCapital: 'capital' };
+const SETMAP = { sSound: 'sound', sLossRoe: 'lossRoe', sWinRoe: 'winRoe', sMove: 'move', sLiq: 'liq', sNear: 'near', sFee: 'fee', sAutoFee: 'autoFee', sScanN: 'scanN', sScanAuto: 'scanAuto', sCapital: 'capital', sDayB: 'dayBound' };
 function loadSettings() { Object.entries(SETMAP).forEach(([id, k]) => { $('#' + id).value = S[k]; }); notifState(); }
 function notifState() { $('#notifState').textContent = !('Notification' in window) ? 'Browser tidak mendukung notifikasi; alert tetap muncul di layar + suara.' : Notification.permission === 'granted' ? '✓ Notifikasi aktif' : Notification.permission === 'denied' ? 'Diblokir. Aktifkan lewat ikon gembok di address bar.' : 'Belum diizinkan'; }
 let scanTimer;
@@ -976,7 +1021,8 @@ function fixDemoOpen() { // posisi contoh memakai harga live saat ini
 }
 
 /* ======================= EVALUASI HARIAN ======================= */
-const dayKey = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dayShift = () => S.dayBound === 'local' ? 0 : new Date().getTimezoneOffset() * 6e4;
+const dayKey = ms => { const d = new Date(ms + dayShift()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const dayLabel = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: '2-digit' }); };
 let calMonth = '';
 function dailyData(list) {
@@ -1020,11 +1066,11 @@ function renderDaily(list, box) {
   let cal = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(h => `<div class="h">${h}</div>`).join('') + '<div></div>'.repeat(off);
   for (let i = 1; i <= nDays; i++) { const k = calMonth + '-' + String(i).padStart(2, '0'), d = dm[k];
     const bg = d ? (d.net > 0 ? `rgba(14,203,129,${.18 + .7 * d.net / mx})` : `rgba(246,70,93,${.18 + .7 * -d.net / mx})`) : '';
-    cal += `<div class="d" style="${bg ? 'background:' + bg : ''}" title="${d ? d.n + ' trade · ' + usd(d.net) : ''}"><span class="n">${i}</span>${d ? `<span class="c">${d.n}×</span><span class="p">${f2(d.net, 0)}</span>` : ''}</div>`; }
+    cal += `<div class="d" ${d ? `data-day="${k}"` : ''} style="${bg ? 'background:' + bg : ''}" title="${d ? d.n + ' trade · ' + usd(d.net) : ''}"><span class="n">${i}</span>${d ? `<span class="c">${d.n}×</span><span class="p">${f2(d.net, 0)}</span>` : ''}</div>`; }
   const monStat = stats(days.filter(d => d.k.startsWith(calMonth)).flatMap(d => d.list));
   // bar 30 hari
   const last = days.slice(-30), bm = Math.max(...last.map(d => Math.abs(d.net)), 1);
-  const bars = last.map(d => `<div class="col" title="${dayLabel(d.k)}: ${d.n} trade, ${usd(d.net)}"><span style="${d.net >= 0 ? `bottom:50%;height:${d.net / bm * 50}%;background:#0ecb81` : `top:50%;height:${-d.net / bm * 50}%;background:#f6465d`}"></span></div>`).join('');
+  const bars = last.map(d => `<div class="col" data-day="${d.k}" title="${dayLabel(d.k)}: ${d.n} trade, ${usd(d.net)}"><span style="${d.net >= 0 ? `bottom:50%;height:${d.net / bm * 50}%;background:#0ecb81` : `top:50%;height:${-d.net / bm * 50}%;background:#f6465d`}"></span></div>`).join('');
   box.innerHTML = `
   <div class="grid g4">
     <div class="card kpi"><div class="l">Trade per hari (rata-rata)</div><div class="v num">${f2(perDay, 1)}</div><div class="s">maks ${maxDay.n} · ${days.length} hari trading</div></div>
@@ -1048,7 +1094,7 @@ function renderDaily(list, box) {
   </div>
   <div class="card" style="margin-top:14px"><h3>Rekap per hari</h3><div class="scroll" style="max-height:460px"><table class="tbl"><tr><th>Tanggal</th><th class="r">Trade</th><th class="r">W / L</th><th class="r">Win</th><th class="r">Net PnL</th><th class="r">${cap ? '% modal' : 'Rata² ROE'}</th><th class="r">Terbaik</th><th class="r">Terburuk</th><th class="r">Fee</th></tr>
     ${[...days].reverse().map(d => { const w = d.list.filter(t => t.c.pnl > 0).length; return `<tr><td>${dayLabel(d.k)}</td><td class="r num">${d.n}</td><td class="r num"><span class="pos">${w}</span> / <span class="neg">${d.n - w}</span></td><td class="r num">${f2(d.wr, 0)}%</td><td class="r num ${cls(d.net)}">${usd(d.net)}</td><td class="r num ${cls(d.net)}">${cap ? pct(d.net / cap * 100) : pct(avg(d.list.map(t => t.c.roe).filter(x => x != null)), 1)}</td><td class="r num pos">${usd(d.best.c.pnl)}</td><td class="r num neg">${usd(d.worst.c.pnl)}</td><td class="r num">${f2(d.fee)}</td></tr>`; }).join('')}</table></div>
-    <div class="note" style="margin-top:6px">Trade dikelompokkan per hari berdasarkan waktu posisi ditutup (saat PnL terealisasi), sama seperti Daily PnL di Binance, memakai jam HP kamu.</div></div>`;
+    <div class="note" style="margin-top:6px">Trade dikelompokkan per hari berdasarkan waktu posisi ditutup (saat PnL terealisasi). Pergantian hari mengikuti Setelan (bawaan: 00.00 UTC = 07.00 WIB, sama seperti Daily PnL Binance).</div></div>`;
   $('#calSel').onchange = e => { calMonth = e.target.value; renderDash(); };
 }
 
@@ -1242,17 +1288,344 @@ function buildTx(g, tz) {
    <div class="grid g4"><div class="card kpi"><div class="l">Realized PnL di file</div><div class="v num ${cls(tot.rpnl)}">${usd(tot.rpnl)}</div></div><div class="card kpi"><div class="l">Fee (commission)</div><div class="v num">${usd(tot.fee)}</div></div><div class="card kpi"><div class="l">Funding</div><div class="v num ${cls(tot.fund)}">${usd(tot.fund)}</div></div><div class="card kpi"><div class="l">Total bersih</div><div class="v num ${cls(tot.rpnl + tot.fee + tot.fund + tot.liq)}">${usd(tot.rpnl + tot.fee + tot.fund + tot.liq)}</div><div class="s">${tot.liq ? 'termasuk biaya likuidasi ' + usd(tot.liq) : ''}</div></div></div>
    <p class="note" style="margin-top:8px"><b>${n}</b> trade di jurnal cocok dan akan diperbarui dengan PnL, fee, dan funding asli dari Binance.${un.n ? ` ${un.n} transaksi tidak cocok dengan trade mana pun (total ${usd(un.rpnl + un.fee + un.fund + un.liq)}): biasanya karena posisinya belum ada di jurnal. Impor Position History dengan periode yang sama dulu.` : ''} PnL jurnal saat ini: ${usd(jr)}.</p>`;
 }
-function openImp() { $('#impLev').value = S.defLev || 10; imp = { head: [], rows: [], map: {}, built: [] }; $('#impMap').innerHTML = ''; $('#impPrev').innerHTML = ''; $('#impGo').disabled = true; $('#impGo').textContent = 'Impor trade';
-  $('#impDrop').innerHTML = '📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">atau seret file ke sini</span>'; $('#impFile').value = ''; $('#mImp').classList.add('on'); }
+/* ======================= IMPORT MULTI-FILE BINANCE ======================= */
+let mfiles = [], mbuilt = null;
+async function fileRows(f) {
+  if (/\.xlsx$/i.test(f.name)) return readXlsx(await f.arrayBuffer());
+  if (/\.xls$/i.test(f.name)) { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
+  return parseCSV(await f.text());
+}
+const KNOWN = ['symbol', 'time', 'side', 'price', 'amount', 'type', 'orderno', 'quantity', 'fee', 'entryprice', 'opened', 'pair', 'date', 'asset', 'executed', 'status', 'realizedprofit'];
+function classify(head, name) {
+  const H = head.map(nh), has = k => H.some(h => h.includes(k));
+  if (/margin/i.test(name) && !/futures/i.test(name)) return 'margin';
+  if (has('entryprice') && has('closeprice')) return 'pos';
+  if (has('orderno') && (has('executedamount') || has('averageprice'))) return 'ord';
+  if (has('tradeid') || (has('realizedprofit') && has('quantity'))) return 'trd';
+  if (has('type') && has('amount') && (has('transactionid') || has('asset')) && !has('price')) return 'tx';
+  return null;
+}
+async function parseFile(f) {
+  const rows = await fileRows(f);
+  let hi = rows.slice(0, 20).findIndex(r => r.filter(c => KNOWN.some(k => nh(c).includes(k))).length >= 3); if (hi < 0) hi = 0;
+  const head = (rows[hi] || []).map(h => String(h ?? '').trim()), data = rows.slice(hi + 1).filter(r => r.filter(c => String(c ?? '').trim() !== '').length >= 3);
+  const pre = rows.slice(0, hi + 1).flat().join(' ') + ' ' + head.join(' ') + ' ' + f.name.replace(/_/g, '+'), tzm = pre.match(/UTC\s*([+-])\s*(\d{1,2})/i);
+  const tz = tzm ? 'off' + ((tzm[1] === '-' ? -1 : 1) * +tzm[2]) : head.some(h => /utc/i.test(h)) ? 'utc' : 'utc';
+  return { file: f, name: f.name, head, rows: data, tz, type: classify(head, f.name) };
+}
+function cix(head, keys) { const H = head.map(nh); for (const ts of [(h, k) => h === k, (h, k) => h.startsWith(k), (h, k) => h.includes(k)]) for (const k of keys) { const i = H.findIndex(h => ts(h, k)); if (i >= 0) return i; } return null; }
+const TNAME = { pos: 'Position History', ord: 'Order History', trd: 'Trade History', tx: 'Transaction History', margin: 'Margin (bukan Futures)' };
+async function handleFiles(list) {
+  const fs = [...list]; if (!fs.length) return;
+  $('#impPrev').innerHTML = '<div class="note">Membaca file…</div>';
+  let parsed = [];
+  for (const f of fs) { try { parsed.push(await parseFile(f)); } catch (e) { parsed.push({ name: f.name, type: 'err', err: e.message }); } }
+  if (parsed.length === 1 && !parsed[0].type) { mfiles = []; $('#impMap').style.display = ''; return readImpFile(fs[0]); }
+  const byType = {}, mgs = []; [...mfiles, ...parsed].forEach(p => { if (p.type === 'margin') { if (!mgs.some(m => m.name === p.name)) mgs.push(p); } else if (p.type && p.type !== 'err') byType[p.type] = p; });
+  mfiles = [...Object.values(byType), ...mgs]; const bad = parsed.filter(p => !p.type || p.type === 'err');
+  $('#impMap').style.display = 'none'; $('#impMode').closest('div').style.display = 'none';
+  $('#impDrop').innerHTML = '📄 <b>' + mfiles.length + ' file Binance terbaca</b><br><span class="note">ketuk untuk menambah/ganti file (boleh pilih beberapa sekaligus)</span>';
+  buildMulti(bad);
+}
+function buildMulti(bad = []) {
+  const F = t => mfiles.find(x => x.type === t), ord = F('ord'), trd = F('trd'), pos = F('pos'), tx = F('tx'), mg = mfiles.filter(x => x.type === 'margin');
+  const lev = num($('#impLev').value) || S.defLev || 20, inclOpen = $('#impOpen').value === '1';
+  // 1) kumpulkan eksekusi (fills)
+  let fills = [], types = {};
+  if (ord) { const h = ord.head, c = { t: cix(h, ['time']), ut: cix(h, ['updatetime']), s: cix(h, ['symbol']), ty: cix(h, ['type']), sd: cix(h, ['side']), ap: cix(h, ['averageprice', 'avgprice']), pr: cix(h, ['price']), q: cix(h, ['executedamount', 'executed']), st: cix(h, ['status']), id: cix(h, ['orderno', 'orderid']), sp: cix(h, ['stopprice']) };
+    ord.rows.forEach(r => { const q = Math.abs(pnum(r[c.q]) || 0), p = pnum(r[c.ap]) || pnum(r[c.pr]); const ty = String(r[c.ty] || '').toUpperCase(); types[ty] = (types[ty] || 0) + 1;
+      if (!q || !p || (c.st != null && /CANCEL|EXPIRED|REJECT/i.test(r[c.st]))) return;
+      fills.push({ t: ptime(c.ut != null && r[c.ut] ? r[c.ut] : r[c.t], ord.tz), s: cleanSym(r[c.s]), sd: /sell/i.test(r[c.sd]) ? -1 : 1, p, q, ty, id: String(r[c.id] ?? ''), fee: 0, rp: null }); }); }
+  if (trd) { const h = trd.head, c = { t: cix(h, ['time', 'date']), s: cix(h, ['symbol']), sd: cix(h, ['side']), p: cix(h, ['price']), q: cix(h, ['quantity', 'qty']), fee: cix(h, ['fee']), rp: cix(h, ['realizedprofit']), oid: cix(h, ['orderid']), mk: cix(h, ['maker']) };
+    const g = {}; trd.rows.forEach((r, i) => { const k = c.oid != null && r[c.oid] ? String(r[c.oid]) : 'f' + i, q = Math.abs(pnum(r[c.q]) || 0), p = pnum(r[c.p]); if (!q || !p) return;
+      const o = g[k] = g[k] || { id: k, t: Infinity, s: cleanSym(r[c.s]), sd: /sell/i.test(r[c.sd]) ? -1 : 1, pq: 0, q: 0, fee: 0, rp: 0, ty: 'TRADE', maker: 0, n: 0 };
+      o.t = Math.min(o.t, ptime(r[c.t], trd.tz)); o.pq += p * q; o.q += q; o.fee += Math.abs(pnum(r[c.fee]) || 0); o.rp += pnum(r[c.rp]) || 0; o.n++; if (c.mk != null && /true/i.test(r[c.mk])) o.maker++; });
+    const have = new Map(fills.map(f => [f.id, f]));
+    Object.values(g).forEach(o => { const f = have.get(o.id); if (f) { f.fee = o.fee; f.rp = o.rp; f.maker = o.maker; f.nf = o.n; } else fills.push({ ...o, p: o.pq / o.q }); }); }
+  // 2) rekonstruksi posisi
+  let built = [], src = '';
+  if (fills.length) { src = ord ? 'Order History' + (trd ? ' + Trade History' : '') : 'Trade History';
+    fills = fills.filter(f => f.t && f.s).sort((a, b) => a.t - b.t);
+    const by = {}; fills.forEach(f => (by[f.s] = by[f.s] || []).push(f));
+    Object.entries(by).forEach(([s, fs]) => { let pos = 0, c = null;
+      const start = f => ({ s, sd: f.sd, t0: f.t, eC: 0, eQ: 0, xC: 0, xQ: 0, fee: 0, rp: 0, hasRp: false, types: {}, liq: false, nOrd: 0 });
+      const fin = (c, t, open) => built.push({ symbol: s, side: c.sd > 0 ? 'LONG' : 'SHORT', lev, entry: +(c.eC / c.eQ).toPrecision(8), exit: open ? null : +(c.xC / c.xQ).toPrecision(8), qty: c.eQ, margin: null,
+        status: open ? 'open' : 'closed', openTime: c.t0, closeTime: open ? null : t, fee: +c.fee.toFixed(6), pnlManual: !open && c.hasRp ? +(c.rp - c.fee).toFixed(6) : null, liq: c.liq, orderTypes: c.types, nOrd: c.nOrd });
+      fs.forEach(f => { if (!c) { if (f.rp) return; c = start(f); }
+        c.types[f.ty] = (c.types[f.ty] || 0) + 1; c.nOrd++; if (/LIQUID/.test(f.ty)) c.liq = true;
+        if (f.sd === c.sd) { c.eC += f.p * f.q; c.eQ += f.q; pos += f.sd * f.q; c.fee += f.fee; if (f.rp != null) { c.rp += f.rp; c.hasRp = true; } return; }
+        const cq = Math.min(f.q, Math.abs(pos)), sh = cq / f.q; c.xC += f.p * cq; c.xQ += cq; pos += f.sd * cq; c.fee += f.fee * sh; if (f.rp != null) { c.rp += f.rp; c.hasRp = true; }
+        if (Math.abs(pos) <= c.eQ * 1e-7) { fin(c, f.t); pos = 0; const rem = f.q - cq; c = null;
+          if (rem > f.q * 1e-7) { c = start(f); c.eC = f.p * rem; c.eQ = rem; c.fee = f.fee * (1 - sh); pos = f.sd * rem; c.types[f.ty] = 1; c.nOrd = 1; } } });
+      if (c && c.eQ && inclOpen) { c.eQ = Math.abs(pos) || c.eQ; fin(c, null, true); } });
+  } else if (pos) { src = 'Position History'; const h = pos.head, c = { s: cix(h, ['symbol']), sd: cix(h, ['positionside', 'side']), e: cix(h, ['entryprice']), x: cix(h, ['avg.closeprice', 'closeprice']), q: cix(h, ['closedvol', 'closingqty', 'maxopeninterest']), p: cix(h, ['closingpnl', 'closedpnl', 'pnl']), o: cix(h, ['opened']), cl: cix(h, ['closed']) };
+    pos.rows.forEach(r => { const e = pnum(r[c.e]), x = pnum(r[c.x]), q = Math.abs(pnum(r[c.q]) || 0), p = pnum(r[c.p]); if (!e || !x || !q) return; const fee = +((e + x) * q * S.fee / 100).toFixed(6);
+      built.push({ symbol: cleanSym(r[c.s]), side: /short|sell/i.test(r[c.sd]) ? 'SHORT' : 'LONG', lev, entry: e, exit: x, qty: q, margin: null, status: 'closed', openTime: ptime(r[c.o], pos.tz), closeTime: ptime(r[c.cl], pos.tz), fee, pnlManual: p != null ? +(p - fee).toFixed(6) : null }); }); }
+  // 3) Transaction History: angka asli
+  let txs = null;
+  if (tx) { const h = tx.head, c = { t: cix(h, ['time', 'date']), ty: cix(h, ['type', 'operation']), a: cix(h, ['amount', 'change']), as: cix(h, ['asset', 'coin']), s: cix(h, ['symbol']) };
+    const ent = tx.rows.map(r => { const ty = String(r[c.ty] || ''), k = /INSURANCE|LIQUID/i.test(ty) ? 'liq' : /FUND/i.test(ty) ? 'fund' : /REALIZED|PNL/i.test(ty) ? 'rpnl' : /COMMISSION|FEE/i.test(ty) ? 'fee' : /TRANSFER/i.test(ty) ? 'tr' : 'oth';
+      return { t: ptime(r[c.t], tx.tz), k, a: pnum(r[c.a]) || 0, s: r[c.s] ? cleanSym(r[c.s]) : '', usd: c.as == null || /USD/i.test(r[c.as]) }; }).filter(e => e.t && e.usd);
+    txs = { tot: { rpnl: 0, fee: 0, fund: 0, liq: 0, tr: 0, oth: 0 }, un: { rpnl: 0, fee: 0, fund: 0, liq: 0, n: 0 } }; ent.forEach(e => txs.tot[e.k] += e.a);
+    if (built.length) { const agg = new Map();
+      ent.filter(e => ['rpnl', 'fee', 'fund', 'liq'].includes(e.k)).forEach(e => {
+        const cs = built.filter(t => normSym(t.symbol) === e.s && e.t >= t.openTime - 9e4 && e.t <= (t.closeTime || Infinity) + 9e4);
+        if (!cs.length) { txs.un[e.k] += e.a; txs.un.n++; return; }
+        const d = t => Math.min(Math.abs(e.t - t.openTime), Math.abs(e.t - (t.closeTime || e.t))); cs.sort((a, b) => d(a) - d(b));
+        const t = cs[0], A = agg.get(t) || { rpnl: 0, fee: 0, fund: 0, liq: 0, hasR: false, hasF: false }; A[e.k] += e.a; if (e.k === 'rpnl') A.hasR = true; if (e.k === 'fee') A.hasF = true; agg.set(t, A); });
+      agg.forEach((A, t) => { if (A.hasF) t.fee = +(-A.fee).toFixed(6); t.liqFee = +(-A.liq).toFixed(6); t.funding = +A.fund.toFixed(6);
+        if (t.status === 'closed') { const gross = A.hasR ? A.rpnl : (t.pnlManual != null ? t.pnlManual + (t.fee || 0) : calc({ ...t, pnlManual: null, fee: 0 }).gross); t.pnlManual = +(gross - (t.fee || 0) - (t.liqFee || 0)).toFixed(6); } t.txSync = true; }); } }
+  built = built.filter(t => t.openTime).map(t => ({ id: uid(), sl: null, tp: null, setup: '', emo: '', mistakes: [], notes: 'Import Binance', src: 'binance', ...t }));
+  mbuilt = { built, txs, src };
+  // 4) cek silang dengan Position History
+  let cross = '';
+  if (pos && fills.length) { const h = pos.head, ci = cix(h, ['symbol']), cp = cix(h, ['closingpnl', 'closedpnl', 'pnl']), sp = sum(pos.rows.map(r => pnum(r[cp]) || 0));
+    const liqs = built.filter(t => t.liq), ps = new Set(pos.rows.map(r => cleanSym(r[ci])));
+    cross = `Position History: ${pos.rows.length} posisi, Closing PNL ${usd(sp)}.${liqs.length ? ' Posisi yang terlikuidasi tidak tercatat lengkap di Position History, karena itu angkanya berbeda dengan Binance.' : ''}`; }
+  // 5) pratinjau
+  const cl = built.filter(t => t.status === 'closed').map(t => ({ ...t, c: calc(t) })), st = stats(cl), opn = built.filter(t => t.status === 'open'), liq = cl.filter(t => t.liq);
+  const net = st.net, T = txs ? txs.tot : null;
+  const rowF = (ok, t, d) => `<div class="aw ${ok ? 'good' : ''}" style="${ok ? '' : 'opacity:.75'}">${ok ? '✓' : '–'} <b>${t}</b> ${d}</div>`;
+  const ranges = p => { const ti = cix(p.head, ['updatetime', 'time', 'opened', 'date']); const ts = p.rows.map(r => ptime(r[ti], p.tz)).filter(Boolean); return ts.length ? fdt(Math.min(...ts)) + ' – ' + fdt(Math.max(...ts)) : ''; };
+  let h = '<h3>4. File yang terbaca</h3>';
+  ['ord', 'trd', 'tx', 'pos'].forEach(k => { const p = F(k); if (p) h += rowF(true, TNAME[k], `· ${p.rows.length} baris · ${ranges(p)}${k === 'pos' && fills.length ? ' · dipakai sebagai cek silang' : ''}${k === 'trd' && ord ? ' · melengkapi fee & order terbaru' : ''}`); });
+  mg.forEach(p => h += rowF(false, p.name.replace(/^[0-9a-f]+-/, '').slice(0, 40), `· ${p.rows.length ? p.rows.length + ' baris, ' : 'kosong, '}tidak dipakai: ini akun Margin (spot), bukan Futures`));
+  bad.forEach(p => h += rowF(false, esc(p.name), '· format tidak dikenali'));
+  if (!ord && !trd && !pos && tx) h += '<div class="aw warn">Hanya Transaction History: angka fee, funding, dan PnL akan diterapkan ke trade yang sudah ada di jurnal.</div>';
+  h += `<h3 style="margin-top:12px">5. Hasil penggabungan</h3><div class="grid g4">
+    <div class="card kpi"><div class="l">Trade tertutup</div><div class="v num">${cl.length}</div><div class="s">dari ${esc(src)}${opn.length ? ' · ' + opn.length + ' posisi masih terbuka' : ''}</div></div>
+    <div class="card kpi"><div class="l">Net PnL</div><div class="v num ${cls(net)}">${usd(net)}</div><div class="s">${txs ? 'sudah termasuk fee, funding & biaya likuidasi asli' : 'fee diperkirakan'}</div></div>
+    ${T ? `<div class="card kpi"><div class="l">Rincian Binance</div><div class="s" style="font-size:12.5px;line-height:1.6">Realized <b class="${cls(T.rpnl)}">${usd(T.rpnl)}</b><br>Fee <b>${usd(T.fee)}</b> · Funding <b class="${cls(T.fund)}">${usd(T.fund)}</b><br>Biaya likuidasi <b class="neg">${usd(T.liq)}</b></div></div>
+    <div class="card kpi"><div class="l">Total sesuai Binance</div><div class="v num ${cls(T.rpnl + T.fee + T.fund + T.liq)}">${usd(T.rpnl + T.fee + T.fund + T.liq)}</div><div class="s">transfer masuk/keluar ${usd(T.tr)} tidak dihitung PnL</div></div>` : ''}</div>
+    ${liq.length ? `<div class="aw bad" style="margin-top:10px">⚠️ Terdeteksi <b>${liq.length} posisi terlikuidasi</b>: ${liq.map(t => esc(t.symbol.replace('USDT', '')) + ' ' + t.side + ' ' + usd(t.c.pnl) + ' (' + fdt(t.closeTime) + ')').join(' · ')}</div>` : ''}
+    ${txs && txs.un.n ? `<div class="note" style="margin-top:6px">${txs.un.n} transaksi (${usd(txs.un.rpnl + txs.un.fee + txs.un.fund + txs.un.liq)}) di luar periode order yang diimpor, jadi tidak dipasangkan ke trade.</div>` : ''}
+    ${cross ? `<div class="note" style="margin-top:6px">${cross}</div>` : ''}
+    <div class="note" style="margin-top:6px">Saat diimpor, data import Binance lama di periode yang sama <b>diganti</b> dengan versi baru ini. Catatan, SL, setup, emosi, dan leverage yang sudah kamu isi tetap dipertahankan, dan trade yang kamu catat manual otomatis digabung bila cocok (koin, arah, dan waktu entry ±15 menit). Leverage tidak ada di file Binance; trade baru memakai ${lev}x.</div>`;
+  $('#impPrev').innerHTML = h;
+  $('#impGo').disabled = !built.length && !(txs && !built.length && trades.length); $('#impGo').textContent = built.length ? `Impor ${built.length} trade` : txs ? 'Terapkan ke jurnal' : 'Tidak ada data';
+}
+function mergeImport(built) {
+  const lo = Math.min(...built.map(t => t.openTime)) - 864e5, hi = Math.max(...built.map(t => t.closeTime || t.openTime)) + 864e5;
+  const old = trades.filter(t => t.src === 'binance' && t.openTime >= lo && (t.closeTime || t.openTime) <= hi), keep = trades.filter(t => !old.includes(t));
+  const near = (a, b) => normSym(a.symbol) === normSym(b.symbol) && a.side === b.side && Math.abs(a.openTime - b.openTime) <= 15 * 60e3;
+  const carry = (from, to, manual) => { ['sl', 'tp', 'setup', 'emo', 'notes'].forEach(k => { if (from[k] != null && from[k] !== '' && from[k] !== 'Import Binance') to[k] = from[k]; });
+    if (from.mistakes && from.mistakes.length) to.mistakes = from.mistakes; if (manual || from.levSet) { to.lev = from.lev; to.levSet = true; } };
+  let merged = 0;
+  built.forEach(n => { const o = old.find(x => near(x, n)); if (o) { carry(o, n, false); n.id = o.id; }
+    const m = keep.find(x => x.src !== 'binance' && near(x, n)); if (m) { carry(m, n, true); keep.splice(keep.indexOf(m), 1); merged++; } });
+  trades = [...keep, ...built]; return { replaced: old.length, merged };
+}
+
+function openImp() { mfiles = []; mbuilt = null; $('#impMap').style.display = ''; $('#impMode').closest('div').style.display = ''; $('#impLev').value = S.defLev || 20; imp = { head: [], rows: [], map: {}, built: [] }; $('#impMap').innerHTML = ''; $('#impPrev').innerHTML = ''; $('#impGo').disabled = true; $('#impGo').textContent = 'Impor trade';
+  $('#impDrop').innerHTML = '📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">boleh pilih beberapa file sekaligus</span>'; $('#impFile').value = ''; $('#mImp').classList.add('on'); }
 
 /* ======================= PWA ======================= */
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#btnInstall').style.display = 'inline-flex'; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 
+/* ======================= KURVA EKUITAS INTERAKTIF ======================= */
+function dailyCurve(list) {
+  const m = {}; list.forEach(t => { const k = dayKey(t.closeTime || t.openTime); (m[k] = m[k] || []).push(t); });
+  let cum = 0; return Object.keys(m).sort().map(k => { const net = sum(m[k].map(t => t.c.pnl)); cum += net; return { k, net, n: m[k].length, v: cum }; });
+}
+function eqChart(el, pts) {
+  let hi = -1, py = 0; const pad = { l: 54, r: 10, t: 10, b: 24 };
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+    if (pts.length < 2) { el.innerHTML = '<div class="empty">Butuh trade di minimal 2 hari berbeda</div>'; return; }
+    const vs = pts.map(p => p.v), mn = Math.min(0, ...vs), mx = Math.max(0, ...vs), rg = mx - mn || 1;
+    const x = i => pad.l + i / (pts.length - 1) * (W - pad.l - pad.r), y = v => pad.t + (mx - v) / rg * (H - pad.t - pad.b);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.v).toFixed(1)).join('');
+    const col = vs[vs.length - 1] >= 0 ? '#0ecb81' : '#f6465d';
+    let s = ''; for (let i = 0; i <= 4; i++) { const v = mn + rg * i / 4; s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#222831"/><text x="${pad.l - 6}" y="${y(v) + 4}" fill="#8b93a1" font-size="11" text-anchor="end">${f2(v, 0)}</text>`; }
+    s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="#555d69" stroke-dasharray="3 3"/><path d="${d}L${x(pts.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z" fill="url(#eqg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
+    if (pts.length <= 120) pts.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === hi ? 5 : 2.2}" fill="${p.net >= 0 ? '#0ecb81' : '#f6465d'}" stroke="${i === hi ? '#fff' : 'none'}"/>`; });
+    s += `<text x="${pad.l}" y="${H - 6}" fill="#8b93a1" font-size="11">${dayLabel(pts[0].k)}</text><text x="${W - pad.r}" y="${H - 6}" fill="#8b93a1" font-size="11" text-anchor="end">${dayLabel(pts[pts.length - 1].k)}</text>`;
+    let tip = '';
+    if (hi >= 0) { const p = pts[hi], xx = x(hi); s += `<line x1="${xx}" x2="${xx}" y1="${pad.t}" y2="${H - pad.b}" stroke="#8b93a1" stroke-dasharray="2 3"/>`;
+      tip = `<div class="tipbox" style="left:${Math.min(Math.max(xx > W / 2 ? xx - 176 : xx + 12, 4), W - 168)}px;${py < H / 2 ? 'top:auto;bottom:28px' : 'top:4px'}"><b>${dayLabel(p.k)}</b>PnL hari itu <b class="num ${cls(p.net)}" style="display:inline">${usd(p.net)}</b><br>Kumulatif <span class="num ${cls(p.v)}">${usd(p.v)}</span> · ${p.n} trade<button class="btn sm" data-day="${p.k}">Lihat detail hari ini</button></div>`; }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="eqg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".3"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${s}</svg>${tip}`;
+  };
+  const pick = e => { if (e.target.closest('.tipbox')) return; const r = el.getBoundingClientRect(), W = el.clientWidth; py = e.clientY - r.top;
+    hi = Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - r.left - pad.l) / (W - pad.l - pad.r) * (pts.length - 1)))); if (e.type === 'pointerdown') el._t = Date.now(); draw(); };
+  el.classList.add('eq'); el.onpointerdown = e => { el._downTip = !!e.target.closest('.tipbox'); pick(e); }; el.onpointermove = e => { if (e.pointerType === 'mouse') pick(e); };
+  draw(); new ResizeObserver(draw).observe(el);
+}
+
+/* ======================= DETAIL HARI ======================= */
+function openDay(k) {
+  const all = enrich(closed()), R = curRules(all), list = all.filter(t => dayKey(t.closeTime) === k).sort((a, b) => a.closeTime - b.closeTime);
+  $('#dTitle').textContent = dayLabel(k);
+  if (!list.length) { $('#dBody').innerHTML = '<div class="empty">Tidak ada trade yang ditutup di hari ini.</div>'; $('#mDay').classList.add('on'); return; }
+  const st = stats(list), vs = list.map(t => vio(t, R)), bad = list.filter((t, i) => vs[i].length);
+  $('#dBody').innerHTML = `<div class="grid g4"><div class="card kpi"><div class="l">PnL hari ini</div><div class="v num ${cls(st.net)}">${usd(st.net)}</div></div><div class="card kpi"><div class="l">Trade</div><div class="v num">${st.n}</div><div class="s"><span class="pos">${list.filter(t => t.c.pnl > 0).length} W</span> · <span class="neg">${list.filter(t => t.c.pnl <= 0).length} L</span></div></div><div class="card kpi"><div class="l">Fee · funding</div><div class="v num" style="font-size:16px">${f2(st.fee)} · <span class="${cls(st.fund)}">${f2(st.fund)}</span></div></div><div class="card kpi"><div class="l">Melanggar rencana</div><div class="v num ${bad.length ? 'neg' : 'pos'}">${bad.length}/${st.n}</div><div class="s">${bad.length ? 'total ' + usd(sum(bad.map(t => t.c.pnl))) : 'semua sesuai aturan'}</div></div></div>
+  <div class="scroll" style="margin-top:12px"><table class="tbl jt"><tr><th>Buka → Tutup</th><th>Koin</th><th>Arah</th><th class="r">PnL</th><th class="r">ROE</th><th>Durasi</th><th>Catatan rencana</th></tr>
+  ${list.map((t, i) => `<tr><td>${new Date(t.openTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} → ${new Date(t.closeTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</td><td><b>${esc(normSym(t.symbol).replace('USDT', ''))}</b></td><td><span class="pill ${t.side[0]}">${t.side}</span></td><td class="r num ${cls(t.c.pnl)}">${usd(t.c.pnl)}</td><td class="r num ${cls(t.c.roe)}">${pct(t.c.roe, 1)}</td><td>${dur(t.c.hold)}</td><td style="white-space:normal">${vs[i].length ? vs[i].map(v => `<span class="vio">${esc(v[1])}</span>`).join('') : '<span class="vio ok">sesuai</span>'}</td></tr>`).join('')}</table></div>
+  <p class="note">Catatan rencana memakai ${plan ? 'rencana trading aktif kamu' : 'aturan yang disarankan di menu Perbaikan'}.</p>`;
+  $('#mDay').classList.add('on');
+}
+
+/* ======================= PERBAIKAN / COACH ======================= */
+const LSP = 'fj_plan'; let plan = load(LSP, null), coachPer = '3';
+const dayStart = ms => { const sh = dayShift(), d = new Date(ms + sh); d.setHours(0, 0, 0, 0); return d.getTime() - sh; };
+const blk = h => Math.floor(h / 3) * 3, blkLab = b => String(b).padStart(2, '0') + '.00–' + String(b + 3).padStart(2, '0') + '.00';
+const ENTRY_R = ['maxN', 'dayLoss', 'streak', 'hour', 'coin', 'side', 'pause'];
+const nice = v => v >= 100 ? Math.round(v / 10) * 10 : v >= 20 ? Math.round(v / 5) * 5 : Math.max(1, Math.round(v));
+function enrich(list) {
+  const s = [...list].sort((a, b) => a.openTime - b.openTime), byDay = {}, byClose = [...s].sort((a, b) => a.closeTime - b.closeTime);
+  s.forEach(t => (byDay[dayKey(t.openTime)] = byDay[dayKey(t.openTime)] || []).push(t));
+  Object.values(byDay).forEach(ts => ts.forEach((t, i) => {
+    const prev = ts.filter(p => p !== t && p.closeTime <= t.openTime).sort((a, b) => a.closeTime - b.closeTime);
+    let st = 0; for (let j = prev.length - 1; j >= 0 && prev[j].c.pnl <= 0; j--) st++;
+    t.x = { nth: i + 1, before: sum(prev.map(p => p.c.pnl)), streak: st, hour: new Date(t.openTime).getHours() }; }));
+  s.forEach(t => { let last = null; for (const p of byClose) { if (p.closeTime > t.openTime) break; if (p !== t) last = p; } t.x.gap = last && last.c.pnl < 0 ? (t.openTime - last.closeTime) / 6e4 : null; });
+  return s;
+}
+function vio(t, R) {
+  const v = [], s = normSym(t.symbol), x = t.x || {};
+  if (R.maxN && x.nth > R.maxN) v.push(['maxN', 'Trade ke-' + x.nth + ' hari itu (maks ' + R.maxN + ')']);
+  if (R.dayLoss && x.before <= -R.dayLoss) v.push(['dayLoss', 'Entry saat sudah rugi ' + usd(x.before) + ' hari itu']);
+  if (R.streak && x.streak >= R.streak) v.push(['streak', 'Entry setelah ' + x.streak + ' loss beruntun']);
+  if (R.avoidHours && R.avoidHours.includes(blk(x.hour))) v.push(['hour', 'Jam rawan ' + blkLab(blk(x.hour))]);
+  if (R.avoidCoins && R.avoidCoins.includes(s)) v.push(['coin', s.replace('USDT', '') + ' (koin yang dihindari)']);
+  if (R.avoidSide && t.side === R.avoidSide) v.push(['side', t.side + ' (arah yang lemah)']);
+  if (R.pause && x.gap != null && x.gap < R.pause) v.push(['pause', 'Entry ' + Math.round(x.gap) + ' menit setelah loss']);
+  if (R.maxHold && t.c.pnl < 0 && t.c.hold > R.maxHold) v.push(['hold', 'Menahan posisi rugi ' + dur(t.c.hold)]);
+  if (R.maxLoss && t.c.pnl < -R.maxLoss) v.push(['maxLoss', 'Rugi ' + usd(t.c.pnl) + ' melewati batas ' + f2(R.maxLoss, 0) + ' $']);
+  return v;
+}
+function simulate(s, R) {
+  let net = 0, skip = 0, skipP = 0, cap = 0, capP = 0;
+  s.forEach(t => { if (vio(t, R).some(v => ENTRY_R.includes(v[0]))) { skip++; skipP += t.c.pnl; return; }
+    let p = t.c.pnl; if (R.maxLoss && p < -R.maxLoss) { cap++; capP += -R.maxLoss - p; p = -R.maxLoss; } net += p; });
+  return { net, skip, skipP, cap, capP };
+}
+function suggestRules(s) {
+  const R = {}, ev = [], st = stats(s), base = st.net, gain = r => simulate(s, r).net - base, mini = Math.max(3, Math.abs(base) * 0.01);
+  const sub = f => { const l = s.filter(f); return { n: l.length, ...stats(l) }; };
+  // 1. maksimal trade per hari
+  const mxN = Math.max(...s.map(t => t.x.nth)); let bN = null, bG = mini;
+  for (let n = 1; n < mxN; n++) { const g = gain({ maxN: n }); if (g >= bG) { bG = g; bN = n; } }
+  if (bN) { const o = sub(t => t.x.nth > bN); R.maxN = bN; ev.push({ id: 'maxN', rule: `Maksimal ${bN} trade per hari`, why: `Trade ke-${bN + 1} dan seterusnya dalam sehari: ${o.n} trade, win ${f2(o.wr, 0)}%, total ${usd(o.net)}. Kualitas keputusan menurun setelah beberapa trade.`, g: bG }); }
+  else { const days = {}; s.forEach(t => days[dayKey(t.openTime)] = Math.max(days[dayKey(t.openTime)] || 0, t.x.nth)); const a = avg(Object.values(days)); R.maxN = Math.max(3, Math.ceil(a * 1.5)); ev.push({ id: 'maxN', rule: `Maksimal ${R.maxN} trade per hari`, why: `Data belum menunjukkan penurunan kualitas di trade-trade akhir (rata-rata ${f2(a, 1)} trade/hari). Batas ini menjaga agar tidak overtrading.`, g: gain({ maxN: R.maxN }) }); }
+  // 2. batas rugi harian
+  const dn = {}; s.forEach(t => { const k = dayKey(t.closeTime); dn[k] = (dn[k] || 0) + t.c.pnl; });
+  const neg = Object.values(dn).filter(v => v < 0).map(v => -v).sort((a, b) => a - b), q = p => neg[Math.min(neg.length - 1, Math.floor(p * neg.length))];
+  if (neg.length) { let bL = null; bG = -1e9; [q(.5), q(.75), avg(neg)].map(nice).forEach(L => { const g = gain({ dayLoss: L }); if (g > bG) { bG = g; bL = L; } });
+    if (bG < mini) { bL = nice(q(.75)); bG = gain({ dayLoss: bL }); }
+    R.dayLoss = bL; const hit = Object.values(dn).filter(v => v <= -bL).length;
+    ev.push({ id: 'dayLoss', rule: `Berhenti trading hari itu bila rugi sudah ${f2(bL, 0)} $`, why: `Rata-rata hari rugi kamu ${usd(-avg(neg))}; ${hit} hari rugi melewati ${f2(bL, 0)} $. Entry baru setelah batas ini cenderung memperdalam kerugian (balas dendam).`, g: bG }); }
+  // 3. stop setelah loss beruntun
+  let bS = null; bG = mini; [2, 3, 4].forEach(n => { const g = gain({ streak: n }); if (g >= bG) { bG = g; bS = n; } });
+  if (bS) { const o = sub(t => t.x.streak >= bS); R.streak = bS; ev.push({ id: 'streak', rule: `Stop setelah ${bS} kali loss berturut-turut di hari yang sama`, why: `Trade yang dibuka setelah ${bS} loss beruntun: ${o.n} trade, win ${f2(o.wr, 0)}%, total ${usd(o.net)}.`, g: bG }); }
+  // 4. jeda setelah loss
+  let bP = null; bG = mini; [30, 60].forEach(m => { const g = gain({ pause: m }); if (g >= bG) { bG = g; bP = m; } });
+  if (bP) { const o = sub(t => t.x.gap != null && t.x.gap < bP); R.pause = bP; ev.push({ id: 'pause', rule: `Jeda minimal ${bP} menit setelah posisi rugi`, why: `Trade yang dibuka < ${bP} menit setelah loss: ${o.n} trade, win ${f2(o.wr, 0)}%, total ${usd(o.net)}. Ini tanda emosi ikut bermain.`, g: bG }); }
+  // 5. jam trading
+  const hb = groupBy(s, t => blk(t.x.hour)), avoidH = hb.filter(g => g.n >= 5 && g.net < 0 && g.wr <= st.wr - 3).sort((a, b) => a.net - b.net).slice(0, 2).map(g => +g.k), bestH = hb.filter(g => g.n >= 3 && g.net > 0).sort((a, b) => b.net - a.net).slice(0, 2);
+  if (avoidH.length) { R.avoidHours = avoidH; const o = sub(t => avoidH.includes(blk(t.x.hour)));
+    ev.push({ id: 'hour', rule: `Hindari entry jam ${avoidH.sort((a, b) => a - b).map(blkLab).join(', ')}`, why: `Entry di jam tersebut: ${o.n} trade, win ${f2(o.wr, 0)}%, total ${usd(o.net)}.${bestH.length ? ' Jam terbaikmu: ' + bestH.map(g => blkLab(+g.k) + ' (' + usd(g.net) + ', win ' + f2(g.wr, 0) + '%)').join(', ') + '.' : ''}`, g: gain({ avoidHours: avoidH }) }); }
+  // 6. koin
+  const co = groupBy(s, t => normSym(t.symbol)), avoidC = co.filter(g => g.n >= 3 && g.net < 0 && g.wr <= 40).sort((a, b) => a.net - b.net).slice(0, 5);
+  if (avoidC.length) { R.avoidCoins = avoidC.map(g => g.k); const best = co.filter(g => g.net > 0).sort((a, b) => b.net - a.net).slice(0, 3);
+    ev.push({ id: 'coin', rule: `Hindari dulu: ${avoidC.map(g => g.k.replace('USDT', '')).join(', ')}`, why: `Koin ini berulang kali merugikan: ${avoidC.slice(0, 4).map(g => g.k.replace('USDT', '') + ' ' + usd(g.net) + ' (' + g.n + '×, win ' + f2(g.wr, 0) + '%)').join(' · ')}.${best.length ? ' Koin terbaikmu: ' + best.map(g => g.k.replace('USDT', '') + ' ' + usd(g.net)).join(', ') + '.' : ''}`, g: gain({ avoidCoins: R.avoidCoins }) }); }
+  // 7. arah
+  const L = sub(t => t.side === 'LONG'), Sh = sub(t => t.side === 'SHORT');
+  [[L, Sh, 'LONG'], [Sh, L, 'SHORT']].forEach(([a, b, nm]) => { if (!R.avoidSide && a.n >= 5 && a.net < 0 && b.net > 0) { R.avoidSide = nm;
+    ev.push({ id: 'side', rule: `Kurangi posisi ${nm}; fokus ${nm === 'LONG' ? 'SHORT' : 'LONG'}`, why: `${nm}: ${a.n} trade, win ${f2(a.wr, 0)}%, total ${usd(a.net)}. ${nm === 'LONG' ? 'SHORT' : 'LONG'}: ${b.n} trade, win ${f2(b.wr, 0)}%, total ${usd(b.net)}. Ambil ${nm} hanya bila trennya sangat jelas.`, g: gain({ avoidSide: nm }) }); } });
+  // 8. tahan rugi
+  const wh = s.filter(t => t.c.pnl > 0 && t.c.hold != null).map(t => t.c.hold).sort((a, b) => a - b);
+  if (wh.length >= 3) { const mh = Math.max(36e5, Math.round(wh[Math.floor(wh.length * .75)] / 36e5) * 36e5), o = sub(t => t.c.pnl < 0 && t.c.hold > mh);
+    if (o.n >= 2) { R.maxHold = mh; ev.push({ id: 'hold', rule: `Evaluasi/tutup posisi rugi yang sudah ditahan > ${dur(mh)}`, why: `75% posisi profitmu selesai dalam ${dur(mh)}. Posisi rugi yang ditahan lebih lama dari itu: ${o.n} trade, total ${usd(o.net)}. Menahan rugi jarang berbalik jadi profit.`, g: 0 }); } }
+  // 9. batas rugi per trade
+  if (st.aw > 0) { const ml = nice(Math.max(st.aw, 2)), o = sub(t => t.c.pnl < -ml);
+    if (o.n) { R.maxLoss = ml; ev.push({ id: 'maxLoss', rule: `Pasang stop loss: rugi per trade maksimal ≈ ${f2(ml, 0)} $`, why: `Sebesar rata-rata profitmu (${usd(st.aw)}), agar satu loss tidak menghapus satu profit. ${o.n} trade rugi melebihi batas ini, totalnya ${usd(o.net)}; dengan SL disiplin kerugiannya kira-kira ${usd(-ml * o.n)}.`, g: gain({ maxLoss: ml }) }); } }
+  return { R, ev, sim: simulate(s, R) };
+}
+const curRules = all => plan ? plan.rules : suggestRules(all).R;
+function renderCoach() {
+  const box = $('#coachBody'), all = enrich(closed());
+  if (all.length < 5) { box.innerHTML = '<div class="card empty">Butuh minimal 5 trade tertutup untuk membuat evaluasi dan rencana perbaikan.<br><br><button class="btn pri" onclick="document.querySelector(\'#btnImp\').click()">⬆ Import dari Binance</button></div>'; return; }
+  const sug = suggestRules(all), R = plan ? plan.rules : sug.R, today = dayStart(Date.now());
+  const days = coachPer === 'all' ? null : +coachPer, from = days ? today - (days - 1) * 864e5 : 0, pFrom = days ? from - days * 864e5 : 0;
+  const P = all.filter(t => t.closeTime >= from), PP = days ? all.filter(t => t.closeTime >= pFrom && t.closeTime < from) : [], ps = stats(P), pps = stats(PP), as = stats(all);
+  const perName = { 1: 'hari ini', 3: '3 hari terakhir', 7: '7 hari terakhir', 30: '30 hari terakhir', all: 'seluruh riwayat' }[coachPer];
+  // ---- ringkasan & verdict
+  let h = '';
+  if (!P.length) h += `<div class="card"><div class="verdict">Belum ada posisi yang ditutup ${perName}. ${PP.length ? 'Periode sebelumnya: ' + usd(pps.net) + ' dari ' + pps.n + ' trade.' : ''}</div></div>`;
+  else {
+    const vs = P.map(t => vio(t, R)), clean = P.filter((t, i) => !vs[i].length), dirty = P.filter((t, i) => vs[i].length), cs = stats(clean), ds = stats(dirty);
+    const agg = {}; P.forEach((t, i) => vs[i].forEach(([id]) => { agg[id] = agg[id] || { n: 0, p: 0 }; agg[id].n++; agg[id].p += t.c.pnl; }));
+    const worstV = Object.entries(agg).sort((a, b) => a[1].p - b[1].p)[0], top = P.reduce((a, b) => b.c.pnl < a.c.pnl ? b : a), share = ps.gl ? -Math.min(0, top.c.pnl) / ps.gl * 100 : 0;
+    const cmp = PP.length ? (ps.net >= pps.net ? `lebih baik ${usd(ps.net - pps.net)} dibanding periode sebelumnya` : `lebih buruk ${usd(ps.net - pps.net)} dibanding periode sebelumnya`) : '';
+    let v = `${perName[0].toUpperCase() + perName.slice(1)} kamu <b class="${cls(ps.net)}">${ps.net >= 0 ? 'profit' : 'rugi'} ${usd(ps.net)}</b> dari ${ps.n} trade (win ${f2(ps.wr, 0)}%)${cmp ? ', ' + cmp : ''}. `;
+    if (ps.net < 0 && share > 40) v += `Penyebab utamanya satu posisi: <b>${esc(normSym(top.symbol).replace('USDT', ''))} ${top.side} ${usd(top.c.pnl)}</b> (${f2(share, 0)}% dari seluruh kerugian periode ini). `;
+    if (dirty.length) v += `${dirty.length} trade melanggar rencana dengan total <b class="${cls(ds.net)}">${usd(ds.net)}</b>, sedangkan ${clean.length} trade yang sesuai rencana menghasilkan <b class="${cls(cs.net)}">${usd(cs.net)}</b>. `;
+    else v += 'Semua trade sesuai rencana. ';
+    if (worstV && worstV[1].p < 0) v += `Pelanggaran paling mahal: <b>${RN[worstV[0]]}</b> (${worstV[1].n}×, ${usd(worstV[1].p)}).`;
+    h += `<div class="card"><div class="verdict">${v}</div>
+      <div class="cmp"><div><div class="l">Net PnL</div><b class="num ${cls(ps.net)}">${usd(ps.net)}</b></div><div><div class="l">Win rate</div><b class="num">${f2(ps.wr, 0)}%</b></div><div><div class="l">Profit factor</div><b class="num">${ps.pf === Infinity ? '∞' : f2(ps.pf)}</b></div>
+      <div><div class="l">Rata² untung</div><b class="num pos">${usd(ps.aw)}</b></div><div><div class="l">Rata² rugi</div><b class="num neg">${usd(ps.al)}</b></div><div><div class="l">Fee + funding</div><b class="num">${f2(-ps.fee + ps.fund)}</b></div></div></div>`;
+    // ---- pemicu
+    const tr = t => { const vv = vio(t, R); return `<div class="trow"><div class="flex" style="gap:6px"><b>${esc(normSym(t.symbol).replace('USDT', ''))}</b><span class="pill ${t.side[0]}">${t.side}</span>${t.liq ? '<span class="pill S">LIKUIDASI</span>' : ''}<span class="sp"></span><b class="num ${cls(t.c.pnl)}">${usd(t.c.pnl)}</b></div><div class="note">${fdt(t.openTime)} → ${fdt(t.closeTime)} · ditahan ${dur(t.c.hold)}</div><div>${vv.length ? vv.map(x => `<span class="vio">${esc(x[1])}</span>`).join('') : '<span class="vio ok">sesuai rencana</span>'}${t.c.funding ? ` <span class="vio" style="background:#3d8bfd1c;color:#8fb8ff">funding ${usd(t.c.funding)}</span>` : ''}</div></div>`; };
+    const losers = P.filter(t => t.c.pnl < 0).sort((a, b) => a.c.pnl - b.c.pnl).slice(0, 5), winners = P.filter(t => t.c.pnl > 0).sort((a, b) => b.c.pnl - a.c.pnl).slice(0, 5);
+    const wv = winners.filter(t => !vio(t, R).length).length;
+    h += `<div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>💥 Pemicu loss terbesar</h3>${losers.length ? losers.map(tr).join('') : '<div class="note">Tidak ada trade rugi. 👏</div>'}
+        ${Object.keys(agg).length ? '<h3 style="margin-top:12px">Biaya pelanggaran periode ini</h3>' + barRows(Object.entries(agg).map(([k, o]) => ({ k: RN[k], n: o.n, net: o.p })).sort((a, b) => a.net - b.net)) : ''}</div>
+      <div class="card"><h3>🏆 Pemicu profit terbesar</h3>${winners.length ? `${winners.map(tr).join('')}<p class="note">${wv} dari ${winners.length} profit terbesar dibuat sesuai rencana. Pola profitmu: ${profitPattern(winners)}</p>` : '<div class="note">Belum ada trade profit di periode ini.</div>'}</div></div>`;
+  }
+  // ---- prioritas perbaikan
+  const ins = insights(all, as).filter(i => i.k === 'bad' || i.k === 'warn').slice(0, 6);
+  h += `<div class="card" style="margin-top:14px"><h3>🛠️ Yang harus diperbaiki (dari seluruh riwayat, urut prioritas)</h3>${ins.map((i, n) => `<div class="rule"><div class="no">${n + 1}</div><div><b>${esc(i.t)}</b><span class="why">${esc(i.d)}</span></div></div>`).join('') || '<div class="note">Tidak ada masalah besar yang terdeteksi.</div>'}</div>`;
+  // ---- rencana
+  const ev = plan ? plan.ev : sug.ev, sim = simulate(all, R);
+  h += `<div class="card" style="margin-top:14px"><div class="flex"><h3 style="margin:0">📋 Rencana trading ${plan ? 'aktif sejak ' + dayLabel(dayKey(plan.start)) : 'yang disarankan dari datamu'}</h3></div>
+    <p class="note">Disusun otomatis dari ${all.length} trade kamu: berapa kali sebaiknya trade per hari, kapan berhenti, jam dan koin yang perlu dihindari, serta batas risiko.</p>
+    ${ev.map((r, n) => `<div class="rule"><div class="no">${n + 1}</div><div><b>${esc(r.rule)}</b><span class="why">${esc(r.why)}</span>${r.g > 1 ? `<div class="gain pos">Jika diterapkan di riwayatmu: ${usd(r.g)}</div>` : ''}</div></div>`).join('')}
+    <div class="aw ${sim.net >= as.net ? 'good' : 'warn'}" style="margin-top:10px">Simulasi kasar: bila semua aturan ini dipatuhi sejak trade pertama, hasilmu sekitar <b>${usd(sim.net)}</b> (aktual ${usd(as.net)}). ${sim.skip} trade akan dilewati (totalnya ${usd(sim.skipP)})${sim.cap ? `, dan ${sim.cap} loss besar terpotong oleh SL (hemat ${usd(sim.capP)})` : ''}.</div>
+    <div class="flex" style="margin-top:12px">${plan ? '<button class="btn" id="planUpd">Perbarui dengan data terbaru</button><button class="btn dan" id="planStop">Hentikan rencana</button>' : '<button class="btn pri" id="planGo">✅ Mulai pakai rencana ini hari ini</button>'}</div>
+    <p class="note" style="margin-top:8px">Simulasi memakai data masa lalu dan bukan jaminan hasil ke depan. Gunakan sebagai pegangan disiplin, lalu lihat efek nyatanya di bagian kepatuhan.</p></div>`;
+  // ---- kepatuhan
+  h += complianceHtml(all);
+  // ---- pola waktu
+  const hb = groupBy(all, t => blk(t.x.hour)).sort((a, b) => a.k - b.k), nb = groupBy(all, t => Math.min(t.x.nth, 6)).sort((a, b) => a.k - b.k);
+  h += `<div class="grid g2" style="margin-top:14px"><div class="card"><h3>⏰ Hasil per jam entry</h3>${barRows(hb, g => blkLab(+g.k))}<p class="note">Jam mengikuti waktu HP kamu (WIB).</p></div>
+    <div class="card"><h3>🔢 Hasil trade ke-n dalam sehari</h3>${barRows(nb, g => g.k == 6 ? 'Ke-6+' : 'Ke-' + g.k)}<p class="note">Kalau batang mulai merah di trade ke-n, itulah titik untuk berhenti.</p></div></div>`;
+  box.innerHTML = h;
+  const bg = $('#planGo'), bu = $('#planUpd'), bs = $('#planStop');
+  if (bg) bg.onclick = () => { plan = { start: today, rules: sug.R, ev: sug.ev }; save(LSP, plan); toast('Rencana trading aktif mulai hari ini', 'good'); renderCoach(); };
+  if (bu) bu.onclick = () => { plan = { ...plan, rules: sug.R, ev: sug.ev, updated: Date.now() }; save(LSP, plan); toast('Rencana diperbarui', 'good'); renderCoach(); };
+  if (bs) bs.onclick = () => { if (bs.dataset.sure !== '1') { bs.dataset.sure = '1'; bs.textContent = 'Klik lagi untuk menghentikan'; return; } plan = null; save(LSP, plan); renderCoach(); };
+}
+const RN = { maxN: 'Melebihi maks trade/hari', dayLoss: 'Lanjut setelah batas rugi harian', streak: 'Lanjut setelah loss beruntun', hour: 'Entry di jam rawan', coin: 'Koin yang dihindari', side: 'Arah yang lemah', pause: 'Entry tanpa jeda setelah loss', hold: 'Menahan posisi rugi terlalu lama', maxLoss: 'Rugi melewati batas per trade' };
+function profitPattern(w) {
+  const sd = w.filter(t => t.side === 'SHORT').length, hr = groupBy(w, t => blk(t.x.hour)).sort((a, b) => b.n - a.n)[0], hold = avg(w.map(t => t.c.hold).filter(x => x != null));
+  return `${sd > w.length / 2 ? 'mayoritas SHORT' : 'mayoritas LONG'}, rata-rata ditahan ${dur(hold)}${hr ? ', paling sering entry jam ' + blkLab(+hr.k) : ''}.`;
+}
+function complianceHtml(all) {
+  if (!plan) return `<div class="card" style="margin-top:14px"><h3>📈 Kepatuhan &amp; efeknya</h3><p class="note">Setelah kamu menekan “Mulai pakai rencana ini”, bagian ini akan menilai setiap hari: apakah aturan diikuti, dan bagaimana hasilnya dibanding sebelum memakai rencana.</p></div>`;
+  const R = plan.rules, post = all.filter(t => t.openTime >= plan.start), pre = all.filter(t => t.openTime < plan.start && t.openTime >= plan.start - 30 * 864e5);
+  if (!post.length) return `<div class="card" style="margin-top:14px"><h3>📈 Kepatuhan &amp; efeknya</h3><p class="note">Rencana aktif sejak ${dayLabel(dayKey(plan.start))}. Belum ada trade baru sejak itu. Setelah kamu trading dan mengimpor/mencatatnya, hasilnya muncul di sini.</p></div>`;
+  const byD = {}; post.forEach(t => (byD[dayKey(t.openTime)] = byD[dayKey(t.openTime)] || []).push(t));
+  const rows = Object.entries(byD).sort((a, b) => a[0] < b[0] ? 1 : -1).map(([k, ts]) => { const v = ts.flatMap(t => vio(t, R)), ids = [...new Set(v.map(x => x[0]))], net = sum(ts.map(t => t.c.pnl)); return { k, n: ts.length, net, ids, ok: !ids.length }; });
+  const okD = rows.filter(r => r.ok), badD = rows.filter(r => !r.ok), dayAvg = l => { const m = {}; l.forEach(t => { const k = dayKey(t.closeTime); m[k] = (m[k] || 0) + t.c.pnl; }); return Object.keys(m).length ? sum(Object.values(m)) / Object.keys(m).length : 0; };
+  const a = stats(pre), b = stats(post), cost = {}; post.forEach(t => vio(t, R).forEach(([id]) => { cost[id] = cost[id] || { n: 0, p: 0 }; cost[id].n++; cost[id].p += t.c.pnl; }));
+  const rate = f2(okD.length / rows.length * 100, 0);
+  return `<div class="card" style="margin-top:14px"><h3>📈 Kepatuhan &amp; efeknya (sejak ${dayLabel(dayKey(plan.start))})</h3>
+    <div class="verdict">Kamu mematuhi rencana di <b>${okD.length} dari ${rows.length} hari</b> (${rate}%). ${okD.length && badD.length ? `Hari patuh rata-rata <b class="${cls(avg(okD.map(r => r.net)))}">${usd(avg(okD.map(r => r.net)))}</b>/hari, hari melanggar <b class="${cls(avg(badD.map(r => r.net)))}">${usd(avg(badD.map(r => r.net)))}</b>/hari.` : ''}</div>
+    <div class="cmp"><div><div class="l">Rata² PnL/hari</div><span class="mu">sebelum</span> <b class="num ${cls(dayAvg(pre))}">${usd(dayAvg(pre))}</b><br><span class="mu">sesudah</span> <b class="num ${cls(dayAvg(post))}">${usd(dayAvg(post))}</b></div>
+    <div><div class="l">Win rate</div><span class="mu">sebelum</span> <b class="num">${f2(a.wr, 0)}%</b><br><span class="mu">sesudah</span> <b class="num">${f2(b.wr, 0)}%</b></div>
+    <div><div class="l">Profit factor</div><span class="mu">sebelum</span> <b class="num">${a.pf === Infinity ? '∞' : f2(a.pf)}</b><br><span class="mu">sesudah</span> <b class="num">${b.pf === Infinity ? '∞' : f2(b.pf)}</b></div></div>
+    <div class="scroll" style="margin-top:12px"><table class="tbl jt"><tr><th>Hari (entry)</th><th class="r">Trade</th><th class="r">PnL</th><th>Kepatuhan</th></tr>${rows.map(r => `<tr data-day="${r.k}" style="cursor:pointer"><td>${dayLabel(r.k)}</td><td class="r num">${r.n}</td><td class="r num ${cls(r.net)}">${usd(r.net)}</td><td style="white-space:normal">${r.ok ? '<span class="vio ok">✓ patuh</span>' : r.ids.map(id => `<span class="vio">${RN[id]}</span>`).join('')}</td></tr>`).join('')}</table></div>
+    ${Object.keys(cost).length ? '<h3 style="margin-top:12px">Efek pelanggaran sejak rencana dimulai</h3>' + barRows(Object.entries(cost).map(([k, o]) => ({ k: RN[k], n: o.n, net: o.p })).sort((x, y) => x.net - y.net)) : ''}
+    <p class="note">“Sebelum” = 30 hari sebelum rencana dimulai. Ketuk baris hari untuk melihat detail trade.</p></div>`;
+}
+
 /* ======================= NAV & EVENTS ======================= */
 function show(v) { $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); try { history.replaceState(null, '', '#' + v); } catch {}
-  if (v === 'dash') renderDash(); if (v === 'journal') renderJournal(); if (v === 'live') renderLive(); if (v === 'scan') { renderScan(); if (!Object.keys(market.ana).length) runScan(); } if (v === 'alerts') renderAlerts(); if (v === 'set') netState(); }
+  if (v === 'dash') renderDash(); if (v === 'coach') renderCoach(); if (v === 'journal') renderJournal(); if (v === 'live') renderLive(); if (v === 'scan') { renderScan(); if (!Object.keys(market.ana).length) runScan(); } if (v === 'alerts') renderAlerts(); if (v === 'set') netState(); }
 function refreshAll() { const v = ($$('#nav button.on')[0] || {}).dataset?.v || 'dash'; show(v); }
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
 $('#dashRange').onchange = renderDash;
@@ -1262,6 +1635,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-close]')) t.closest('.modal').classList.remove('on');
   if (t.classList.contains('modal')) t.classList.remove('on');
+  const dd = t.closest('[data-day]'); if (dd) { const fg = dd.closest('.fig'); if (fg && !fg._downTip) return; openDay(dd.dataset.day); return; }
   const ed = t.closest('[data-edit]'); if (ed) openTrade(ed.dataset.edit);
   const cl = t.closest('[data-closeit]'); if (cl) openTrade(cl.dataset.closeit, true);
   const co = t.closest('[data-coin]'); if (co && !t.closest('button:not([data-coin])')) openCoin(co.dataset.coin);
@@ -1273,6 +1647,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.modal.on').forEach(m => m.classList.remove('on')); });
 $('#btnNew').onclick = () => openTrade(null);
+$('#coachPer').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; coachPer = b.dataset.p; $$('#coachPer .tag').forEach(x => x.classList.toggle('on', x === b)); renderCoach(); };
+$('#fSort').onchange = () => { const [k, d] = $('#fSort').value.split(':'); sortK = k; sortD = +d; renderJournal(); };
+$('#fPer').onchange = renderJournal;
+$('#jView').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; S.jView = b.dataset.j; save(LS.s, S); renderJournal(); };
+if (!S.migLev20) { let ch = 0; trades.forEach(t => { if (t.src === 'binance' && t.lev === 10) { t.lev = 20; ch++; } }); if (S.defLev === 10) S.defLev = 20; S.migLev20 = 1; save(LS.s, S); if (ch) save(LS.t, trades); }
 $('#connBox').onclick = () => { show('set'); netState(); setTimeout(() => $('#netCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 function netState() { $('#netState').innerHTML = market.ok ? (market.src === 'fut' ? '✓ Data langsung dari Binance Futures.' : '⚠️ Server Futures tidak terjangkau, aplikasi memakai <b>harga spot Binance</b> sebagai cadangan (selisih harga dengan futures biasanya kecil, funding tidak tersedia).') + (market.err ? '<br><span class="mu">' + esc(market.err) + '</span>' : '') : '✗ Belum terhubung. ' + esc(market.err || ''); }
 async function netTest() {
@@ -1290,13 +1669,17 @@ async function netTest() {
 $('#btnNet').onclick = netTest;
 
 $('#btnImp').onclick = openImp;
-$('#impFile').onchange = e => { const f = e.target.files[0]; if (f) readImpFile(f); };
+$('#impFile').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
 $('#impDrop').addEventListener('dragover', e => { e.preventDefault(); });
-$('#impDrop').addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readImpFile(f); });
+$('#impDrop').addEventListener('drop', e => { e.preventDefault(); handleFiles(e.dataTransfer.files); });
 $('#impMode').onchange = () => { autoMap(); buildImp(); };
-['#impLev', '#impTz', '#impOpen'].forEach(x => $(x).addEventListener('change', buildImp));
+['#impLev', '#impTz', '#impOpen'].forEach(x => $(x).addEventListener('change', () => mfiles.length ? buildMulti() : buildImp()));
 $('#impMap').addEventListener('change', e => { const k = e.target.dataset.map; if (!k) return; imp.map[k] = e.target.value === '' ? null : +e.target.value; buildImp(); });
 $('#impGo').onclick = () => {
+  if (mfiles.length && mbuilt) { const { built, txs } = mbuilt;
+    if (!built.length && txs) { imp.rows = mfiles.find(x => x.type === 'tx').rows; }
+    else { const r = mergeImport(built); S.defLev = num($('#impLev').value) || 20; save(LS.s, S); save(LS.t, trades);
+      toast(built.length + ' trade diimpor' + (r.replaced ? ', ' + r.replaced + ' data lama diganti' : '') + (r.merged ? ', ' + r.merged + ' catatan manual digabung' : ''), 'good'); $('#mImp').classList.remove('on'); show('dash'); wsSync(); return; } }
   if ($('#impMode').value === 'tx' && imp.tx) { let n = 0; trades = trades.map(t => { const A = imp.tx[t.id]; if (!A) return t; n++; const c = calc(t), gross = A.hasR ? A.rpnl : (c.gross ?? 0), fee = A.hasF ? -A.fee - A.liq : (t.fee ?? c.fee ?? 0);
       return { ...t, fee: +fee.toFixed(6), pnlManual: +(gross - fee).toFixed(6), funding: +A.fund.toFixed(6), txSync: true }; });
     save(LS.t, trades); toast(n + ' trade diperbarui dengan fee & funding asli', 'good'); $('#mImp').classList.remove('on'); show('dash'); return; }
@@ -1321,7 +1704,7 @@ $('#aAdd').onclick = () => { const sym = normSym($('#aSym').value), price = num(
   alerts.unshift({ id: uid(), sym, cond: $('#aCond').value, price, note: $('#aNote').value.trim(), active: true }); save(LS.a, alerts); $('#aPrice').value = ''; $('#aNote').value = ''; renderAlerts(); wsSync(); toast('Alert dibuat untuk ' + sym, 'good'); };
 $('#logClear').onclick = () => { logs = []; save(LS.l, logs); renderLog(); };
 $('#btnNotif').onclick = async () => { try { if ('Notification' in window) await Notification.requestPermission(); } catch {} notifState(); beep('good'); };
-Object.entries(SETMAP).forEach(([id, k]) => $('#' + id).addEventListener('change', () => { const v = $('#' + id).value; S[k] = id === 'sCapital' ? v : +v; save(LS.s, S); if (k === 'scanAuto') scanAuto(); if (k === 'fee' || k === 'autoFee') refreshAll(); }));
+Object.entries(SETMAP).forEach(([id, k]) => $('#' + id).addEventListener('change', () => { const v = $('#' + id).value; S[k] = id === 'sCapital' || id === 'sDayB' ? v : +v; save(LS.s, S); if (k === 'scanAuto') scanAuto(); if (k === 'fee' || k === 'autoFee' || k === 'dayBound') refreshAll(); }));
 const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
 const stamp = () => new Date().toLocaleDateString('sv-SE');
 $('#bExport').onclick = () => download('futures-journal-backup-' + stamp() + '.json', JSON.stringify({ v: 1, trades, alerts, settings: S }, null, 1), 'application/json');
@@ -1337,7 +1720,7 @@ $('#bWipe').onclick = () => { const b = $('#bWipe'); if (b.dataset.sure !== '1')
 
 /* ======================= BOOT ======================= */
 loadSettings(); renderLog(); renderAlerts();
-const start = (location.hash || '#dash').slice(1); show(['dash', 'journal', 'live', 'scan', 'alerts', 'set'].includes(start) ? start : 'dash');
+const start = (location.hash || '#dash').slice(1); show(['dash', 'coach', 'journal', 'live', 'scan', 'alerts', 'set'].includes(start) ? start : 'dash');
 (async () => {
   await loadMarket(); fixDemoOpen(); wsSync(); await refreshPosAna(); if ($('#v-live').classList.contains('on')) renderLive();
   if ($('#v-journal').classList.contains('on')) renderJournal(); scanAuto();
