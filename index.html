@@ -323,6 +323,7 @@ nav button i{font-style:normal;margin-right:5px}
       <div class="step"><b class="n">a</b><span><b>Aplikasi Binance:</b> buka <i>Futures</i> → ikon <i>Order/Riwayat</i> → tab <i>Riwayat Trade</i> (<i>Trade History</i>) → ikon <i>Export/Unduh</i> → pilih rentang waktu → unduh file CSV/Excel.</span></div>
       <div class="step"><b class="n">b</b><span><b>Web Binance:</b> menu <i>Orders</i> → <i>Futures Order</i> → <i>Trade History</i> → <i>Export</i>. File kadang perlu beberapa menit dibuat, lalu muncul di riwayat unduhan.</span></div>
       <div class="step"><b class="n">c</b><span>Bisa juga file <i>Position History</i> (riwayat posisi). Nama menu bisa sedikit berbeda antarversi; yang dicari adalah riwayat <b>USDⓈ-M Futures</b>.</span></div>
+      <div class="step"><b class="n">d</b><span>Agar angka <b>sama persis dengan PNL Analysis Binance</b>, impor juga <i>Transaction History</i> (riwayat transaksi: realized PnL, fee, funding) untuk periode yang sama, setelah Position History.</span></div>
       <p class="note">File diproses di HP/browser Anda saja, tidak dikirim ke mana pun.</p>
     </div>
     <div>
@@ -330,7 +331,7 @@ nav button i{font-style:normal;margin-right:5px}
       <label class="drop" for="impFile" id="impDrop">📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">atau seret file ke sini</span></label>
       <input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv" hidden>
       <div class="form" style="margin-top:12px">
-        <div><label>Jenis file</label><select id="impMode"><option value="fill">Trade History (eksekusi buy/sell)</option><option value="pos">Position History (per posisi)</option></select></div>
+        <div><label>Jenis file</label><select id="impMode"><option value="fill">Trade History (eksekusi buy/sell)</option><option value="pos">Position History (per posisi)</option><option value="tx">Transaction History (funding &amp; fee)</option></select></div>
         <div><label>Leverage default</label><input id="impLev" type="number" min="1" step="1"></div>
         <div><label>Zona waktu di file</label><select id="impTz"><option value="utc">UTC (bawaan Binance)</option><option value="local">Waktu lokal HP</option></select></div>
         <div><label>Posisi belum ditutup</label><select id="impOpen"><option value="0">Lewati</option><option value="1">Impor sebagai posisi terbuka</option></select></div>
@@ -386,7 +387,8 @@ function calc(t) {
     const gross = sd * (t.exit - t.entry) * qty;
     const fee = t.fee != null ? t.fee : (S.autoFee ? (t.entry + t.exit) * qty * S.fee / 100 : 0);
     r.gross = gross; r.fee = fee;
-    r.pnl = t.pnlManual != null ? t.pnlManual : gross - fee;
+    r.funding = t.funding || 0;
+    r.pnl = (t.pnlManual != null ? t.pnlManual : gross - fee) + r.funding;
     r.roe = margin ? r.pnl / margin * 100 : null;
     r.move = sd * (t.exit - t.entry) / t.entry * 100;
     r.hold = t.closeTime && t.openTime ? t.closeTime - t.openTime : null;
@@ -534,7 +536,7 @@ function stats(list) {
   list.forEach(t => { eq += t.c.pnl; peak = Math.max(peak, eq); mdd = Math.max(mdd, peak - eq); curve.push({ t: t.closeTime, v: eq }); });
   let ws_ = 0, ls_ = 0, mw = 0, ml = 0; list.forEach(t => { if (t.c.pnl > 0) { ws_++; ls_ = 0; mw = Math.max(mw, ws_); } else { ls_++; ws_ = 0; ml = Math.max(ml, ls_); } });
   return { n: list.length, net: sum(p), wr: list.length ? w.length / list.length * 100 : 0, pf: gl ? gw / gl : (gw ? Infinity : 0),
-    aw: avg(w.map(t => t.c.pnl)), al: avg(lo.map(t => t.c.pnl)), gw, gl, mdd, curve, mw, ml, fee: sum(list.map(t => t.c.fee || 0)),
+    aw: avg(w.map(t => t.c.pnl)), al: avg(lo.map(t => t.c.pnl)), gw, gl, mdd, curve, mw, ml, fee: sum(list.map(t => t.c.fee || 0)), fund: sum(list.map(t => t.c.funding || 0)),
     best: list.reduce((a, b) => !a || b.c.pnl > a.c.pnl ? b : a, null), worst: list.reduce((a, b) => !a || b.c.pnl < a.c.pnl ? b : a, null),
     exp: avg(p), holdW: avg(w.map(t => t.c.hold).filter(x => x != null)), holdL: avg(lo.map(t => t.c.hold).filter(x => x != null)),
     lev: avg(list.map(t => t.lev || 1)), hold: avg(list.map(t => t.c.hold).filter(x => x != null)) };
@@ -596,6 +598,8 @@ function insights(list, st) {
   if (st.gw > 0 && st.fee / st.gw > 0.2) add('warn', 'Fee memakan ' + f2(st.fee / st.gw * 100, 0) + '% dari keuntungan kotor', 'Total fee ' + usd(st.fee, false) + '. Target terlalu kecil untuk ukuran posisi atau terlalu sering keluar-masuk. Pakai limit order (fee maker lebih murah) dan target lebih lebar.');
   // single loss
   if (st.worst && st.gl > 0 && -st.worst.c.pnl / st.gl > 0.3 && st.n >= 6) add('bad', 'Satu trade menyumbang ' + f2(-st.worst.c.pnl / st.gl * 100, 0) + '% dari seluruh kerugian', normSym(st.worst.symbol) + ' ' + st.worst.side + ' ' + usd(st.worst.c.pnl) + ' pada ' + fdt(st.worst.closeTime) + '. Batasi risiko per trade maks 1–2% modal.');
+  if (st.fund && Math.abs(st.fund) > 1) { const fc = groupBy(list.filter(t => t.c.funding), t => normSym(t.symbol)).map(g => ({ k: g.k, f: sum(g.list.map(t => t.c.funding)) })).sort((a, b) => a.f - b.f);
+    add(st.fund < 0 && -st.fund > Math.max(st.gw, 1) * .1 ? 'bad' : 'info', 'Funding ' + (st.fund < 0 ? 'yang kamu bayar: ' : 'yang kamu terima: ') + usd(st.fund), (st.fund < 0 ? 'Biaya ini setara ' + f2(-st.fund / Math.max(st.gw, 1) * 100, 0) + '% dari profit kotor. ' : '') + 'Terbesar: ' + fc.slice(0, 3).map(x => x.k.replace('USDT', '') + ' ' + usd(x.f)).join(' · ') + '. Koin kecil yang ramai di-short sering punya funding sangat negatif (short membayar long); cek funding sebelum menahan short lama.'); }
   // time
   const hr = groupBy(list, t => { const h = new Date(t.openTime || t.closeTime).getHours(); return String(Math.floor(h / 4) * 4).padStart(2, '0') + ':00–' + String(Math.floor(h / 4) * 4 + 4).padStart(2, '0') + ':00'; }).filter(g => g.n >= 3);
   if (hr.length >= 2) { const b = hr.reduce((a, c) => c.net > a.net ? c : a), w = hr.reduce((a, c) => c.net < a.net ? c : a);
@@ -696,7 +700,7 @@ function renderDash() {
     <div class="card kpi"><div class="l">Rata-rata untung / rugi</div><div class="v num"><span class="pos">${f2(st.aw)}</span> / <span class="neg">${f2(st.al)}</span></div><div class="s">Rasio ${st.al ? f2(st.aw / -st.al) : '–'}×</div></div>
     <div class="card kpi"><div class="l">Ekspektasi per trade</div><div class="v num ${cls(st.exp)}">${usd(st.exp)}</div><div class="s">rata-rata hasil tiap trade</div></div>
     <div class="card kpi"><div class="l">Max drawdown</div><div class="v num neg">-${f2(st.mdd)} $</div><div class="s">${cap ? pct(-st.mdd / cap * 100) + ' dari modal' : 'penurunan terdalam dari puncak'}</div></div>
-    <div class="card kpi"><div class="l">Total fee</div><div class="v num">${f2(st.fee)} $</div><div class="s">${st.gw ? f2(st.fee / st.gw * 100, 0) + '% dari profit kotor' : ''}</div></div>
+    <div class="card kpi"><div class="l">Fee${st.fund ? ' + funding' : ''}</div><div class="v num">${f2(st.fee)} $${st.fund ? ` <span class="${cls(st.fund)}" style="font-size:15px">${usd(st.fund)}</span>` : ''}</div><div class="s">${st.fund ? 'funding ' + (st.fund < 0 ? 'dibayar' : 'diterima') : st.gw ? f2(st.fee / st.gw * 100, 0) + '% dari profit kotor' : ''}${list.some(t => t.src === 'binance' && !t.txSync) ? ' · fee/funding sebagian perkiraan' : ''}</div></div>
     <div class="card kpi"><div class="l">Beruntun terpanjang</div><div class="v num"><span class="pos">${st.mw}W</span> · <span class="neg">${st.ml}L</span></div><div class="s">rata-rata tahan ${dur(st.hold)}</div></div>
   </div>
   <div class="grid g2" style="margin-top:14px">
@@ -711,7 +715,7 @@ function renderDash() {
   <div class="grid g3" style="margin-top:14px">
     <div class="card"><h3>PnL per koin</h3>${barRows(groupBy(list, t => normSym(t.symbol)).sort((a, b) => b.net - a.net).slice(0, 12), g => g.k.replace('USDT', ''))}</div>
     <div class="card"><h3>Long vs Short</h3>${barRows(groupBy(list, t => t.side))}<h3 style="margin-top:14px">Per leverage</h3>${barRows(groupBy(list, t => levB(t.lev || 1)).sort((a, b) => parseInt(a.k) - parseInt(b.k)))}</div>
-    <div class="card"><h3>Per setup / strategi</h3>${barRows(groupBy(list, t => t.setup || 'Tanpa label').sort((a, b) => b.net - a.net))}<h3 style="margin-top:14px">Per hari</h3>${barRows(groupBy(list, t => new Date(t.openTime || t.closeTime).getDay()).sort((a, b) => a.k - b.k), g => DAYS[g.k])}</div>
+    <div class="card"><h3>Per setup / strategi</h3>${barRows(groupBy(list, t => t.setup || 'Tanpa label').sort((a, b) => b.net - a.net))}<h3 style="margin-top:14px">Per hari</h3>${barRows(groupBy(list, t => new Date(t.closeTime || t.openTime).getDay()).sort((a, b) => a.k - b.k), g => DAYS[g.k])}</div>
   </div>`;
   lineChart($('#eqFig'), st.curve);
 }
@@ -977,7 +981,7 @@ const dayLabel = k => { const [y, m, d] = k.split('-').map(Number); return new D
 let calMonth = '';
 function dailyData(list) {
   const map = {};
-  [...list].sort((a, b) => a.openTime - b.openTime).forEach(t => { const k = dayKey(t.openTime || t.closeTime); (map[k] = map[k] || []).push(t); });
+  [...list].sort((a, b) => a.openTime - b.openTime).forEach(t => { const k = dayKey(t.closeTime || t.openTime); (map[k] = map[k] || []).push(t); });
   const days = Object.entries(map).map(([k, ts]) => { ts.forEach((t, i) => { t.nth = i + 1; t.prevRes = i ? (ts[i - 1].c.pnl > 0 ? 'W' : 'L') : null; }); return { k, list: ts, ...stats(ts) }; }).sort((a, b) => a.k < b.k ? -1 : 1);
   return days;
 }
@@ -1044,7 +1048,7 @@ function renderDaily(list, box) {
   </div>
   <div class="card" style="margin-top:14px"><h3>Rekap per hari</h3><div class="scroll" style="max-height:460px"><table class="tbl"><tr><th>Tanggal</th><th class="r">Trade</th><th class="r">W / L</th><th class="r">Win</th><th class="r">Net PnL</th><th class="r">${cap ? '% modal' : 'Rata² ROE'}</th><th class="r">Terbaik</th><th class="r">Terburuk</th><th class="r">Fee</th></tr>
     ${[...days].reverse().map(d => { const w = d.list.filter(t => t.c.pnl > 0).length; return `<tr><td>${dayLabel(d.k)}</td><td class="r num">${d.n}</td><td class="r num"><span class="pos">${w}</span> / <span class="neg">${d.n - w}</span></td><td class="r num">${f2(d.wr, 0)}%</td><td class="r num ${cls(d.net)}">${usd(d.net)}</td><td class="r num ${cls(d.net)}">${cap ? pct(d.net / cap * 100) : pct(avg(d.list.map(t => t.c.roe).filter(x => x != null)), 1)}</td><td class="r num pos">${usd(d.best.c.pnl)}</td><td class="r num neg">${usd(d.worst.c.pnl)}</td><td class="r num">${f2(d.fee)}</td></tr>`; }).join('')}</table></div>
-    <div class="note" style="margin-top:6px">Trade dikelompokkan per hari berdasarkan waktu entry (jam HP/laptop kamu).</div></div>`;
+    <div class="note" style="margin-top:6px">Trade dikelompokkan per hari berdasarkan waktu posisi ditutup (saat PnL terealisasi), sama seperti Daily PnL di Binance, memakai jam HP kamu.</div></div>`;
   $('#calSel').onchange = e => { calMonth = e.target.value; renderDash(); };
 }
 
@@ -1087,7 +1091,8 @@ const FIELDS = {
     ['price', 'Harga', ['price', 'avgprice', 'harga', 'avg.price']], ['qty', 'Jumlah (qty)', ['quantity', 'qty', 'executed', 'filled', 'jumlah', 'kuantitas']], ['fee', 'Fee', ['fee', 'commission', 'biaya', 'komisi']], ['pnl', 'Realized profit', ['realizedprofit', 'realizedpnl', 'realized', 'pnl', 'profit', 'keuntungan']]],
   pos: [['symbol', 'Koin', ['symbol', 'pair', 'contract', 'simbol']], ['side', 'Arah (long/short)', ['positionside', 'side', 'direction', 'arah']], ['open', 'Waktu buka', ['opened', 'opentime', 'open', 'dibuka', 'waktubuka']], ['close', 'Waktu tutup', ['closed', 'closetime', 'closingtime', 'updatetime', 'ditutup', 'waktututup']],
     ['entry', 'Harga entry', ['entryprice', 'avgentryprice', 'openprice', 'avg.entryprice', 'hargaentry', 'hargamasuk']], ['exit', 'Harga close', ['avg.closeprice', 'avgcloseprice', 'closeprice', 'closingprice', 'exitprice', 'hargatutup']], ['qty', 'Ukuran (qty)', ['closingqty', 'closedvol', 'closedqty', 'maxopeninterest', 'size', 'qty', 'quantity', 'ukuran']], ['pnl', 'PnL', ['closingpnl', 'closedpnl', 'realizedpnl', 'realizedprofit', 'pnl', 'profit']], ['status', 'Status', ['status']], ['mode', 'Margin mode', ['marginmode']]] };
-const REQ = { fill: ['time', 'symbol', 'side', 'price', 'qty'], pos: ['symbol', 'side', 'entry', 'exit'] };
+FIELDS.tx = [['time', 'Waktu', ['time(utc)', 'date(utc)', 'time', 'date', 'waktu', 'tanggal']], ['type', 'Tipe transaksi', ['type', 'operation', 'tipe', 'jenis', 'operasi']], ['amount', 'Jumlah', ['amount', 'change', 'jumlah', 'perubahan', 'nominal']], ['symbol', 'Koin/Pair', ['symbol', 'pair', 'simbol']], ['asset', 'Aset', ['asset', 'coin', 'aset']], ['acct', 'Akun', ['account', 'akun']]];
+const REQ = { fill: ['time', 'symbol', 'side', 'price', 'qty'], pos: ['symbol', 'side', 'entry', 'exit'], tx: ['time', 'type', 'amount'] };
 let imp = { head: [], rows: [], map: {}, built: [] };
 const nh = h => String(h || '').toLowerCase().replace(/[\s_]/g, '');
 function pnum(v) {
@@ -1153,7 +1158,7 @@ async function readImpFile(f) {
   let hi = rows.slice(0, 15).findIndex(r => r.filter(c => all.some(k => nh(c).includes(k))).length >= 3); if (hi < 0) hi = 0;
   imp.head = rows[hi].map(h => String(h).trim()); imp.rows = rows.slice(hi + 1).filter(r => r.filter(c => String(c ?? '').trim() !== '').length >= 3);
   const H = imp.head.map(nh), has = ks => ks.some(k => H.some(h => h.includes(k)));
-  $('#impMode').value = has(['entryprice', 'openprice']) && has(['closeprice', 'exitprice', 'closingprice']) ? 'pos' : 'fill';
+  $('#impMode').value = has(['entryprice', 'openprice']) && has(['closeprice', 'exitprice', 'closingprice']) ? 'pos' : has(['type', 'tipe', 'operation']) && has(['amount', 'jumlah', 'change']) && !has(['price', 'harga']) ? 'tx' : 'fill';
   const pre = rows.slice(0, hi + 1).flat().join(' ') + ' ' + imp.head.join(' ') + ' ' + f.name.replace(/_/g, '+');
   const tz = pre.match(/UTC\s*([+-])\s*(\d{1,2})/i);
   [...$('#impTz').options].filter(o => o.value.startsWith('off')).forEach(o => o.remove());
@@ -1175,6 +1180,7 @@ function buildImp() {
   if (miss.length) { imp.built = []; $('#impGo').disabled = true; $('#impPrev').innerHTML = `<div class="aw warn">Kolom wajib belum dipilih: ${miss.map(k => FIELDS[mode].find(f => f[0] === k)[1]).join(', ')}</div>`; return; }
   const g = (r, k) => m[k] == null ? null : r[m[k]];
   let out = [], skipped = 0, openN = 0;
+  if (mode === 'tx') return buildTx(g, utc);
   if (mode === 'pos') {
     imp.rows.forEach(r => { const entry = pnum(g(r, 'entry')), exit = pnum(g(r, 'exit')), sym = cleanSym(g(r, 'symbol')); if (!entry || !exit || !sym) { skipped++; return; }
       const side = /short|sell|jual/i.test(g(r, 'side')) ? 'SHORT' : 'LONG', sd = side === 'LONG' ? 1 : -1, pnl = pnum(g(r, 'pnl'));
@@ -1214,6 +1220,27 @@ function buildImp() {
     <div class="scroll" style="max-height:260px;margin-top:8px"><table class="tbl"><tr><th>Buka</th><th>Koin</th><th>Arah</th><th class="r">Entry</th><th class="r">Exit</th><th class="r">Qty</th><th class="r">PnL</th><th>Durasi</th></tr>
     ${out.slice(0, 30).map(t => { const c = calc(t); return `<tr><td>${fdt(t.openTime)}</td><td>${esc(t.symbol.replace('USDT', ''))}</td><td><span class="pill ${t.side[0]}">${t.side}</span></td><td class="r num">${fp(t.entry)}</td><td class="r num">${t.exit ? fp(t.exit) : 'OPEN'}</td><td class="r num">${fp(t.qty)}</td><td class="r num ${cls(c.pnl)}">${c.pnl != null ? usd(c.pnl) : '–'}</td><td>${t.closeTime ? dur(t.closeTime - t.openTime) : ''}</td></tr>`; }).join('')}</table></div>
     <div class="note" style="margin-top:6px">Leverage tidak tercatat di file Binance, jadi semua trade memakai leverage default di atas (memengaruhi margin &amp; ROE, tidak memengaruhi PnL). Ubah per trade lewat Edit bila perlu. ${mode === 'pos' ? '“Closing PNL” dari Binance belum dipotong fee, jadi fee diperkirakan ' + f2(S.fee, 3) + '% per sisi (ubah di Setelan). ' : ''}SL, setup, dan emosi bisa dilengkapi belakangan.</div>`;
+}
+function buildTx(g, tz) {
+  const ent = imp.rows.map(r => { const ty = String(g(r, 'type') || ''), a = pnum(g(r, 'amount')), as = String(g(r, 'asset') || 'USDT');
+    const k = /insurance|liquidat|likuidasi/i.test(ty) ? 'liq' : /fund/i.test(ty) ? 'fund' : /realized|pnl|profit/i.test(ty) ? 'rpnl' : /commission|fee|biaya|komisi/i.test(ty) ? 'fee' : null;
+    const acct = String(g(r, 'acct') || ''); if (acct && !/futur|usd|um/i.test(acct)) return null;
+    return { t: ptime(g(r, 'time'), tz), s: g(r, 'symbol') ? cleanSym(g(r, 'symbol')) : '', a, k, usd: /USD/i.test(as) || !g(r, 'asset') }; }).filter(e => e && e.k && e.t && e.a != null && e.usd);
+  const tot = { fund: 0, fee: 0, rpnl: 0, liq: 0 }; ent.forEach(e => tot[e.k] += e.a);
+  const cand = trades.filter(t => t.status === 'closed' && t.closeTime), agg = {}; let un = { fund: 0, fee: 0, rpnl: 0, liq: 0, n: 0 };
+  const put = (t, e, a) => { const A = agg[t.id] = agg[t.id] || { fund: 0, fee: 0, rpnl: 0, liq: 0, hasR: false, hasF: false }; A[e.k] += a; if (e.k === 'rpnl') A.hasR = true; if (e.k === 'fee') A.hasF = true; };
+  ent.forEach(e => { let cs = cand.filter(t => e.t >= t.openTime - 9e4 && e.t <= t.closeTime + 9e4); if (e.s) cs = cs.filter(t => normSym(t.symbol) === e.s);
+    if (!cs.length) { un[e.k] += e.a; un.n++; return; }
+    if (e.k === 'fund' && cs.length > 1) { const nt = cs.map(t => calc(t).notional || 1), tn = sum(nt); cs.forEach((t, i) => put(t, e, e.a * nt[i] / tn)); return; }
+    const d = t => Math.min(Math.abs(e.t - t.openTime), Math.abs(e.t - t.closeTime)); cs.sort((a, b) => d(a) - d(b));
+    if (e.k === 'rpnl' && !e.s) { const near = cs.filter(t => Math.abs(e.t - t.closeTime) <= 9e4); if (near.length > 1) { const gap = t => Math.abs((calc(t).gross ?? 0) - ((agg[t.id] ? agg[t.id].rpnl : 0) + e.a)); near.sort((a, b) => gap(a) - gap(b)); cs = near; } }
+    if (cs.length > 1 && d(cs[0]) > 9e4) { un[e.k] += e.a; un.n++; return; } put(cs[0], e, e.a); });
+  imp.tx = agg; imp.built = []; const n = Object.keys(agg).length;
+  const cur = closed(), jr = sum(cur.map(t => t.c.pnl));
+  $('#impGo').disabled = !n; $('#impGo').textContent = n ? `Terapkan ke ${n} trade` : 'Tidak ada trade yang cocok';
+  $('#impPrev').innerHTML = `<h3>4. Pratinjau</h3>
+   <div class="grid g4"><div class="card kpi"><div class="l">Realized PnL di file</div><div class="v num ${cls(tot.rpnl)}">${usd(tot.rpnl)}</div></div><div class="card kpi"><div class="l">Fee (commission)</div><div class="v num">${usd(tot.fee)}</div></div><div class="card kpi"><div class="l">Funding</div><div class="v num ${cls(tot.fund)}">${usd(tot.fund)}</div></div><div class="card kpi"><div class="l">Total bersih</div><div class="v num ${cls(tot.rpnl + tot.fee + tot.fund + tot.liq)}">${usd(tot.rpnl + tot.fee + tot.fund + tot.liq)}</div><div class="s">${tot.liq ? 'termasuk biaya likuidasi ' + usd(tot.liq) : ''}</div></div></div>
+   <p class="note" style="margin-top:8px"><b>${n}</b> trade di jurnal cocok dan akan diperbarui dengan PnL, fee, dan funding asli dari Binance.${un.n ? ` ${un.n} transaksi tidak cocok dengan trade mana pun (total ${usd(un.rpnl + un.fee + un.fund + un.liq)}): biasanya karena posisinya belum ada di jurnal. Impor Position History dengan periode yang sama dulu.` : ''} PnL jurnal saat ini: ${usd(jr)}.</p>`;
 }
 function openImp() { $('#impLev').value = S.defLev || 10; imp = { head: [], rows: [], map: {}, built: [] }; $('#impMap').innerHTML = ''; $('#impPrev').innerHTML = ''; $('#impGo').disabled = true; $('#impGo').textContent = 'Impor trade';
   $('#impDrop').innerHTML = '📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">atau seret file ke sini</span>'; $('#impFile').value = ''; $('#mImp').classList.add('on'); }
@@ -1269,7 +1296,11 @@ $('#impDrop').addEventListener('drop', e => { e.preventDefault(); const f = e.da
 $('#impMode').onchange = () => { autoMap(); buildImp(); };
 ['#impLev', '#impTz', '#impOpen'].forEach(x => $(x).addEventListener('change', buildImp));
 $('#impMap').addEventListener('change', e => { const k = e.target.dataset.map; if (!k) return; imp.map[k] = e.target.value === '' ? null : +e.target.value; buildImp(); });
-$('#impGo').onclick = () => { if (!imp.built.length) return; trades = [...trades, ...imp.built]; S.defLev = num($('#impLev').value) || 10; save(LS.s, S); save(LS.t, trades);
+$('#impGo').onclick = () => {
+  if ($('#impMode').value === 'tx' && imp.tx) { let n = 0; trades = trades.map(t => { const A = imp.tx[t.id]; if (!A) return t; n++; const c = calc(t), gross = A.hasR ? A.rpnl : (c.gross ?? 0), fee = A.hasF ? -A.fee - A.liq : (t.fee ?? c.fee ?? 0);
+      return { ...t, fee: +fee.toFixed(6), pnlManual: +(gross - fee).toFixed(6), funding: +A.fund.toFixed(6), txSync: true }; });
+    save(LS.t, trades); toast(n + ' trade diperbarui dengan fee & funding asli', 'good'); $('#mImp').classList.remove('on'); show('dash'); return; }
+  if (!imp.built.length) return; trades = [...trades, ...imp.built]; S.defLev = num($('#impLev').value) || 10; save(LS.s, S); save(LS.t, trades);
   toast(imp.built.length + ' trade dari Binance berhasil diimpor', 'good'); $('#mImp').classList.remove('on'); show('dash'); wsSync(); };
 $('#dashTabs').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dashTab = b.dataset.d; $$('#dashTabs .tag').forEach(x => x.classList.toggle('on', x === b)); renderDash(); };
 $('#btnInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('#btnInstall').style.display = 'none'; };
