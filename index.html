@@ -578,6 +578,19 @@ const groupBy = (list, fn) => { const m = {}; list.forEach(t => { const k = fn(t
 const levB = l => l <= 5 ? '1–5x' : l <= 10 ? '6–10x' : l <= 20 ? '11–20x' : l <= 50 ? '21–50x' : '>50x';
 const DAYS = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 
+function wipeout(list) {
+  const w = list.filter(t => t.c.pnl > 0), L = list.filter(t => t.c.pnl < 0).sort((a, b) => a.c.pnl - b.c.pnl), gw = sum(w.map(t => t.c.pnl));
+  if (!w.length || !L.length) return null;
+  let acc = 0, k = 0; for (const t of L) { acc += -t.c.pnl; k++; if (acc >= gw) break; }
+  const full = acc >= gw, top = full ? L.slice(0, k) : L.slice(0, Math.min(3, L.length)), topLoss = -sum(top.map(t => t.c.pnl));
+  return { nw: w.length, gw, k: top.length, full, topLoss, share: topLoss / gw * 100, without: sum(list.map(t => t.c.pnl)) + topLoss, top, n: list.length };
+}
+function wipeText(o) {
+  const names = o.top.slice(0, 4).map(t => normSym(t.symbol).replace('USDT', '') + ' ' + usd(t.c.pnl)).join(' · ') + (o.top.length > 4 ? ' · …' : '');
+  if (o.full) return { k: 'bad', t: `Banyak menang, tapi ${o.k} trade rugi menghapus semua profit dari ${o.nw} trade menang`,
+    d: `Profit dari ${o.nw} kemenangan totalnya ${usd(o.gw)}, lalu habis oleh ${o.k <= 5 ? 'hanya ' : ''}${o.k} loss terbesar (${usd(-o.topLoss)}: ${names}). Itu ${o.k / o.n <= 0.15 ? 'cuma ' : ''}${f2(o.k / o.n * 100, 0)}% dari semua trade. Tanpa ${o.k} trade itu hasilmu ${usd(o.without)}. Masalahnya bukan cara mencari profit, tetapi loss yang dibiarkan membesar: pasang stop loss di setiap entry dan batasi rugi per trade.` };
+  return { k: o.share >= 40 ? 'warn' : 'info', t: `${o.k} loss terbesar menghapus ${f2(o.share, 0)}% profit dari ${o.nw} trade menang`, d: `${names}. Tanpa ${o.k} trade itu hasilmu ${usd(o.without)}. Jaga agar loss tidak lebih besar dari rata-rata profit.` };
+}
 function insights(list, st) {
   const out = [], add = (k, t, d) => out.push({ k, t, d });
   if (st.n < 5) add('info', 'Data masih sedikit', 'Catat minimal 20–30 trade agar evaluasi lebih akurat. Saat ini ' + st.n + ' trade tertutup.');
@@ -585,6 +598,7 @@ function insights(list, st) {
   if (st.pf >= 1.5) add('good', 'Sistem trading kamu menguntungkan (profit factor ' + f2(st.pf) + ')', 'Setiap 1$ kerugian dibalas ' + f2(st.pf) + '$ keuntungan. Pertahankan disiplin dan jangan tambah risiko berlebihan.');
   else if (st.pf >= 1) add('warn', 'Profit tipis (profit factor ' + f2(st.pf) + ')', 'Sedikit di atas impas. Fee dan satu-dua kerugian besar bisa membalikkan hasil. Fokus memperbaiki rasio untung/rugi.');
   else if (st.n) add('bad', 'Secara keseluruhan masih rugi (profit factor ' + f2(st.pf) + ')', 'Total kerugian lebih besar dari total keuntungan. Kurangi ukuran posisi sampai pola penyebab rugi di bawah teratasi.');
+  const wo = wipeout(list); if (wo && list.length >= 5 && (wo.full || wo.share >= 25)) { const x = wipeText(wo); add(x.k, x.t, x.d); }
   const payoff = st.al ? st.aw / -st.al : null;
   if (payoff != null && st.n >= 5) {
     if (payoff < 1 && st.wr < 60) add('bad', 'Rata-rata rugi (' + usd(st.al) + ') lebih besar dari rata-rata untung (' + usd(st.aw) + ')', 'Rasio ' + f2(payoff) + ' dengan win rate ' + f2(st.wr, 0) + '% tidak cukup. Pasang stop loss yang tegas dan biarkan posisi profit berjalan ke target (minimal 1,5× risiko).');
@@ -1563,6 +1577,7 @@ function renderCoach() {
     if (ps.net < 0 && share > 40) v += `Penyebab utamanya satu posisi: <b>${esc(normSym(top.symbol).replace('USDT', ''))} ${top.side} ${usd(top.c.pnl)}</b> (${f2(share, 0)}% dari seluruh kerugian periode ini). `;
     if (dirty.length) v += `${dirty.length} trade melanggar rencana dengan total <b class="${cls(ds.net)}">${usd(ds.net)}</b>, sedangkan ${clean.length} trade yang sesuai rencana menghasilkan <b class="${cls(cs.net)}">${usd(cs.net)}</b>. `;
     else v += 'Semua trade sesuai rencana. ';
+    const wo = wipeout(P); if (wo && wo.full && wo.nw > wo.k) v += `Kamu menang <b>${wo.nw}×</b> (${usd(wo.gw)}), tetapi <b>${wo.k} trade rugi</b> (${usd(-wo.topLoss)}) menghapus semuanya; tanpa ${wo.k} trade itu hasilmu <b class="${cls(wo.without)}">${usd(wo.without)}</b>. `;
     if (worstV && worstV[1].p < 0) v += `Pelanggaran paling mahal: <b>${RN[worstV[0]]}</b> (${worstV[1].n}×, ${usd(worstV[1].p)}).`;
     h += `<div class="card"><div class="verdict">${v}</div>
       <div class="cmp"><div><div class="l">Net PnL</div><b class="num ${cls(ps.net)}">${usd(ps.net)}</b></div><div><div class="l">Win rate</div><b class="num">${f2(ps.wr, 0)}%</b></div><div><div class="l">Profit factor</div><b class="num">${ps.pf === Infinity ? '∞' : f2(ps.pf)}</b></div>
