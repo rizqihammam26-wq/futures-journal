@@ -26,7 +26,7 @@ nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px}
 nav button{flex:none;background:none;border:0;color:var(--mu);font:600 13.5px Inter;padding:10px 12px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
 nav button.on{color:var(--tx);border-color:var(--y)}
 .conn{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--mu)}.dot.ok{background:var(--g);box-shadow:0 0 8px var(--g)}.dot.err{background:var(--r)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mu)}.dot.ok{background:var(--g);box-shadow:0 0 8px var(--g)}.dot.err{background:var(--r)}.dot.warnd{background:var(--y)}
 main{max-width:1320px;margin:0 auto;padding:18px}
 .view{display:none}.view.on{display:block}
 h2{font-size:20px;margin:4px 0 14px}h3{font-size:14.5px;margin:0 0 10px;color:var(--tx)}
@@ -127,7 +127,7 @@ nav button i{font-style:normal;margin-right:5px}
 <header>
   <div class="hbar">
     <div class="logo"><b>F</b> Futures Journal &amp; Monitor</div>
-    <button class="btn sm pri" id="btnInstall">📲 Pasang aplikasi</button><div class="conn"><span class="dot" id="connDot"></span><span id="connTxt">Belum terhubung</span></div>
+    <button class="btn sm pri" id="btnInstall">📲 Pasang aplikasi</button><div class="conn" id="connBox" style="cursor:pointer"><span class="dot" id="connDot"></span><span id="connTxt">Belum terhubung</span></div>
   </div>
   <nav id="nav">
     <button data-v="dash" class="on"><i>📊</i><span>Evaluasi</span></button>
@@ -261,6 +261,12 @@ nav button i{font-style:normal;margin-right:5px}
       </div>
       <p class="note" style="margin-top:12px">Pindah ke HP? Unduh backup di perangkat lama, kirim filenya ke HP, lalu “Import backup” di aplikasi versi HP.</p>
     </div>
+    <div class="card" id="netCard">
+      <h3>Koneksi ke Binance</h3>
+      <p class="note" id="netState"></p>
+      <button class="btn" id="btnNet">🔌 Tes koneksi</button>
+      <div id="netRes" style="margin-top:10px"></div>
+    </div>
     <div class="card">
       <h3>Pasang di HP</h3>
       <p class="note" id="instState"></p>
@@ -342,14 +348,15 @@ nav button i{font-style:normal;margin-right:5px}
 <script>
 {
 /* ======================= STATE & STORAGE ======================= */
-const API = 'https://fapi.binance.com', WSB = 'wss://fstream.binance.com/stream?streams=';
+const SRCS = { fut: { base: 'https://fapi.binance.com', name: 'Binance Futures' }, spot: { base: 'https://data-api.binance.vision', name: 'cadangan: harga spot Binance' } };
+const WSB = 'wss://fstream.binance.com/stream?streams=';
 const LS = { t:'fj_trades', a:'fj_alerts', s:'fj_settings', l:'fj_log' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Gagal menyimpan: penyimpanan browser penuh/diblokir', 'bad'); } };
 const DEF = { sound:1, lossRoe:-30, winRoe:50, move:2, liq:3, near:0.6, fee:0.05, autoFee:1, scanN:50, scanAuto:5, capital:'', defLev:10 };
 let trades = load(LS.t, []), alerts = load(LS.a, []), S = { ...DEF, ...load(LS.s, {}) }, logs = load(LS.l, []);
 const MISTAKES = ['Tanpa stop loss','Geser stop loss','Entry terlalu cepat','Entry terlambat (kejar harga)','Leverage terlalu besar','Ukuran posisi terlalu besar','Cut profit terlalu cepat','Tahan posisi rugi','Melawan tren','Tidak sesuai rencana','Overtrading'];
-const market = { symbols: [], tick: {}, fund: {}, mark: {}, hist: {}, ana: {}, ok: false };
+const market = { symbols: [], tick: {}, fund: {}, mark: {}, hist: {}, ana: {}, ok: false, src: 'fut', err: '' };
 
 /* ======================= UTIL ======================= */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -416,31 +423,43 @@ function notify(key, title, body, kind = 'warn', cd = 15 * 60e3) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'Futures Journal & Monitor'; });
 
 /* ======================= API ======================= */
-async function getJ(path, tries = 2) {
+async function getJ(path, tries = 2, src) {
+  const base = SRCS[src || market.src].base;
   for (let i = 0; i < tries; i++) {
     try { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
-      const r = await fetch(API + path, { signal: ctl.signal }); clearTimeout(to);
+      const r = await fetch(base + path, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(to);
       if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json();
     } catch (e) { if (i === tries - 1) throw e; await new Promise(r => setTimeout(r, 800)); }
   }
 }
 function setConn(ok, txt) { $('#connDot').className = 'dot ' + (ok ? 'ok' : 'err'); $('#connTxt').textContent = txt; market.ok = ok; }
-async function loadMarket() {
-  try {
-    const [info, tick, prem] = await Promise.all([market.symbols.length ? null : getJ('/fapi/v1/exchangeInfo'), getJ('/fapi/v1/ticker/24hr'), getJ('/fapi/v1/premiumIndex')]);
-    if (info) market.symbols = info.symbols.filter(s => s.contractType === 'PERPETUAL' && s.status === 'TRADING' && s.quoteAsset === 'USDT').map(s => s.symbol).sort();
-    const set = new Set(market.symbols);
-    market.tick = {}; tick.forEach(t => { if (set.has(t.symbol)) market.tick[t.symbol] = t; });
-    market.fund = {}; prem.forEach(p => { market.fund[p.symbol] = p; if (!market.mark[p.symbol]) market.mark[p.symbol] = +p.markPrice; });
-    $('#symList').innerHTML = market.symbols.map(s => `<option value="${s}">`).join('');
-    setConn(true, 'Terhubung ke Binance Futures');
-    return true;
-  } catch (e) {
-    setConn(false, 'Gagal terhubung ke Binance (' + e.message + ')');
-    return false;
-  }
+const errTxt = e => /abort/i.test(e.name + e.message) ? 'waktu habis' : /HTTP 451|HTTP 403/.test(e.message) ? 'akses wilayah dibatasi (' + e.message + ')' : /fetch|network|load failed/i.test(e.message) ? 'jaringan tidak bisa menjangkau server' : e.message;
+async function loadFut() {
+  const [info, tick, prem] = await Promise.all([market.src === 'fut' && market.symbols.length ? null : getJ('/fapi/v1/exchangeInfo', 2, 'fut'), getJ('/fapi/v1/ticker/24hr', 2, 'fut'), getJ('/fapi/v1/premiumIndex', 2, 'fut')]);
+  if (info) market.symbols = info.symbols.filter(s => s.contractType === 'PERPETUAL' && s.status === 'TRADING' && s.quoteAsset === 'USDT').map(s => s.symbol).sort();
+  const set = new Set(market.symbols);
+  market.tick = {}; tick.forEach(t => { if (set.has(t.symbol)) market.tick[t.symbol] = t; });
+  market.fund = {}; prem.forEach(p => { market.fund[p.symbol] = p; market.mark[p.symbol] = market.mark[p.symbol] || +p.markPrice; });
 }
-const klines = (s, i, l) => getJ(`/fapi/v1/klines?symbol=${s}&interval=${i}&limit=${l}`).then(a => a.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[7] })));
+async function loadSpot() {
+  const tick = await getJ('/api/v3/ticker/24hr', 2, 'spot');
+  const bad = /(UP|DOWN|BULL|BEAR)USDT$|^(USDC|FDUSD|TUSD|BUSD|USDP|DAI|EUR|AEUR)USDT$/;
+  market.tick = {}; tick.forEach(t => { if (/USDT$/.test(t.symbol) && !bad.test(t.symbol) && +t.quoteVolume > 0 && +t.count > 0) { market.tick[t.symbol] = t; market.mark[t.symbol] = market.mark[t.symbol] || +t.lastPrice; } });
+  market.symbols = Object.keys(market.tick).sort(); market.fund = {};
+}
+async function loadMarket() {
+  try { await loadFut(); market.src = 'fut'; market.err = ''; }
+  catch (e1) {
+    market.err = 'Futures: ' + errTxt(e1);
+    try { await loadSpot(); market.src = 'spot'; }
+    catch (e2) { market.err += ' · Cadangan: ' + errTxt(e2); setConn(false, 'Gagal terhubung ke Binance — ketuk untuk detail'); return false; }
+  }
+  $('#symList').innerHTML = market.symbols.map(s => `<option value="${s}">`).join('');
+  setConn(true, market.src === 'fut' ? 'Terhubung ke Binance Futures' : 'Mode cadangan (harga spot) — ketuk untuk detail');
+  if (market.src === 'spot') $('#connDot').className = 'dot warnd';
+  return true;
+}
+const klines = (s, i, l) => getJ(`${market.src === 'fut' ? '/fapi/v1' : '/api/v3'}/klines?symbol=${s}&interval=${i}&limit=${l}`).then(a => a.map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[7] })));
 
 /* ======================= WEBSOCKET (mark price) ======================= */
 let ws, wsKey = '', wsRetry = 0, pollTimer;
@@ -459,7 +478,10 @@ function wsSync() {
 }
 async function pollPrices() { // cadangan jika websocket diblokir
   const syms = wsSymbols(); if (!syms.length || (ws && ws.readyState === 1)) return;
-  try { const all = await getJ('/fapi/v1/premiumIndex', 1); all.forEach(p => { if (syms.includes(p.symbol)) onPrice(p.symbol, +p.markPrice, { r: p.lastFundingRate, T: p.nextFundingTime }); }); } catch {}
+  try {
+    if (market.src === 'fut') { const all = await getJ('/fapi/v1/premiumIndex', 1); all.forEach(p => { if (syms.includes(p.symbol)) onPrice(p.symbol, +p.markPrice, { r: p.lastFundingRate, T: p.nextFundingTime }); }); }
+    else { const ok = syms.filter(x => market.tick[x]); if (!ok.length) return; const all = await getJ('/api/v3/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(ok)), 1); all.forEach(p => onPrice(p.symbol, +p.price)); }
+  } catch {}
 }
 let liveDirty = false;
 function onPrice(sym, p, m) {
@@ -565,8 +587,9 @@ function insights(list, st) {
   if (byDay.length >= 4) { const busy = byDay.filter(d => d.n >= Math.max(5, avg(byDay.map(x => x.n)) * 1.8));
     if (busy.length) { const bn = sum(busy.map(d => d.net)); if (bn < 0) add('bad', 'Overtrading: hari dengan banyak trade cenderung rugi', busy.length + ' hari dengan ≥' + Math.min(...busy.map(d => d.n)) + ' trade menghasilkan ' + usd(bn) + '. Batasi jumlah trade per hari (mis. maks 3–5).'); } }
   // stop loss
-  const noSL = list.filter(t => !t.sl), wSL = list.filter(t => t.sl);
-  if (list.length >= 5) { const p = noSL.length / list.length * 100;
+  const known = list.filter(t => t.src !== 'binance' || t.sl), noSL = known.filter(t => !t.sl), wSL = known.filter(t => t.sl);
+  if (known.length < list.length) add('info', 'Stop loss tidak tercatat di file Binance', (list.length - known.length) + ' trade hasil import belum punya data SL. Isi SL lewat Edit (opsional) agar disiplin stop loss bisa dievaluasi.');
+  if (known.length >= 5) { const p = noSL.length / known.length * 100;
     if (p > 30) add(noSL.length >= 3 && stats(noSL).net < 0 ? 'bad' : 'warn', f2(p, 0) + '% trade tanpa stop loss', noSL.length >= 3 && wSL.length >= 3 ? 'Tanpa SL: ' + usd(stats(noSL).net) + ' (win ' + f2(stats(noSL).wr, 0) + '%) vs dengan SL: ' + usd(stats(wSL).net) + '. Selalu tentukan titik salah sebelum entry.' : 'Isi kolom SL di jurnal dan pasang SL di Binance setiap entry.');
     else add('good', 'Disiplin stop loss baik', f2(100 - p, 0) + '% trade dicatat dengan SL.'); }
   // fee
@@ -608,7 +631,7 @@ function grade(st, list) {
   const pf = Math.min(st.pf === Infinity ? 3 : st.pf, 3) / 3 * 30;
   const wr = Math.min(st.wr, 70) / 70 * 20;
   const po = Math.min(payoff, 2.5) / 2.5 * 20;
-  const sl = list.filter(t => t.sl).length / list.length * 15;
+  const kn = list.filter(t => t.src !== 'binance' || t.sl), sl = kn.length ? kn.filter(t => t.sl).length / kn.length * 15 : 7.5;
   const dd = st.gw ? Math.max(0, 1 - st.mdd / (st.gw || 1)) * 15 : 0;
   return Math.round(pf + wr + po + sl + dd);
 }
@@ -839,7 +862,7 @@ const SCAN_DESC = {
   fund: 'Funding rate paling ekstrem. Funding positif tinggi = posisi long ramai (long membayar short); negatif = short ramai. Keramaian ekstrem sering mendahului pembalikan.',
   mine: 'Koin yang pernah kamu trade: performa jurnalmu dibandingkan kondisi teknikal saat ini.' };
 function renderScan() {
-  $('#scanDesc').textContent = SCAN_DESC[scanTab];
+  $('#scanDesc').textContent = (market.src === 'spot' ? '⚠️ Mode cadangan: memakai data pasar spot Binance (funding tidak tersedia). ' : '') + SCAN_DESC[scanTab];
   const T = Object.values(market.tick);
   if (!T.length) { $('#scanTable').innerHTML = `<tr><td class="empty">${market.ok ? 'Memuat…' : 'Belum terhubung ke Binance. Klik “Muat ulang”. Jika tetap gagal, periksa koneksi internet / akses ke fapi.binance.com.'}</td></tr>`; $('#scanOverview').innerHTML = ''; return; }
   const up = T.filter(t => +t.priceChangePercent > 0).length, vol = sum(T.map(t => +t.quoteVolume)), btc = market.tick.BTCUSDT, eth = market.tick.ETHUSDT;
@@ -1063,7 +1086,7 @@ const FIELDS = {
   fill: [['time', 'Waktu', ['date(utc)', 'dateutc', 'time(utc)', 'date', 'time', 'datetime', 'tanggal', 'waktu']], ['symbol', 'Koin', ['symbol', 'pair', 'contract', 'simbol', 'kontrak']], ['side', 'Sisi (buy/sell)', ['side', 'direction', 'sisi', 'arah']],
     ['price', 'Harga', ['price', 'avgprice', 'harga', 'avg.price']], ['qty', 'Jumlah (qty)', ['quantity', 'qty', 'executed', 'filled', 'jumlah', 'kuantitas']], ['fee', 'Fee', ['fee', 'commission', 'biaya', 'komisi']], ['pnl', 'Realized profit', ['realizedprofit', 'realizedpnl', 'realized', 'pnl', 'profit', 'keuntungan']]],
   pos: [['symbol', 'Koin', ['symbol', 'pair', 'contract', 'simbol']], ['side', 'Arah (long/short)', ['positionside', 'side', 'direction', 'arah']], ['open', 'Waktu buka', ['opened', 'opentime', 'open', 'dibuka', 'waktubuka']], ['close', 'Waktu tutup', ['closed', 'closetime', 'closingtime', 'updatetime', 'ditutup', 'waktututup']],
-    ['entry', 'Harga entry', ['entryprice', 'avgentryprice', 'openprice', 'avg.entryprice', 'hargaentry', 'hargamasuk']], ['exit', 'Harga close', ['avg.closeprice', 'avgcloseprice', 'closeprice', 'closingprice', 'exitprice', 'hargatutup']], ['qty', 'Ukuran (qty)', ['closingqty', 'closedvol', 'closedqty', 'maxopeninterest', 'size', 'qty', 'quantity', 'ukuran']], ['pnl', 'PnL', ['closedpnl', 'realizedpnl', 'realizedprofit', 'pnl', 'profit']]] };
+    ['entry', 'Harga entry', ['entryprice', 'avgentryprice', 'openprice', 'avg.entryprice', 'hargaentry', 'hargamasuk']], ['exit', 'Harga close', ['avg.closeprice', 'avgcloseprice', 'closeprice', 'closingprice', 'exitprice', 'hargatutup']], ['qty', 'Ukuran (qty)', ['closingqty', 'closedvol', 'closedqty', 'maxopeninterest', 'size', 'qty', 'quantity', 'ukuran']], ['pnl', 'PnL', ['closingpnl', 'closedpnl', 'realizedpnl', 'realizedprofit', 'pnl', 'profit']], ['status', 'Status', ['status']], ['mode', 'Margin mode', ['marginmode']]] };
 const REQ = { fill: ['time', 'symbol', 'side', 'price', 'qty'], pos: ['symbol', 'side', 'entry', 'exit'] };
 let imp = { head: [], rows: [], map: {}, built: [] };
 const nh = h => String(h || '').toLowerCase().replace(/[\s_]/g, '');
@@ -1074,7 +1097,7 @@ function pnum(v) {
   else if (s.includes(',')) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
   const n = parseFloat(s); return isFinite(n) ? n : null;
 }
-function ptime(v, utc) {
+function ptime(v, tz) { const utc = tz === true || tz === 'utc' || /^off/.test(tz), off = /^off/.test(tz) ? +tz.slice(3) : 0;
   if (v == null || v === '') return null; if (typeof v === 'number') return v > 1e11 ? v : v > 1e9 ? v * 1000 : (v - 25569) * 864e5;
   const s = String(v).trim(); if (/^\d{10,13}$/.test(s)) return +s < 1e11 ? +s * 1000 : +s;
   const m = s.match(/(\d{1,4})[-\/.](\d{1,2})[-\/.](\d{1,4})[ T,]*(\d{1,2})?:?(\d{2})?:?(\d{2})?/); if (!m) { const d = Date.parse(s); return isNaN(d) ? null : d; }
@@ -1082,7 +1105,8 @@ function ptime(v, utc) {
   if (String(m[1]).length === 4 || (String(m[3]).length <= 2 && a > 31)) { y = a; mo = b; d = c; }
   else if (String(m[3]).length === 4) { y = c; if (b > 12) { mo = a; d = b; } else { d = a; mo = b; } }
   else { y = 2000 + a; mo = b; d = c; }
-  return utc ? Date.UTC(y, mo - 1, d, +H, +M, +Sx) : new Date(y, mo - 1, d, +H, +M, +Sx).getTime();
+  if (/^\d{5}(\.\d+)?$/.test(s)) return (+s - 25569) * 864e5 - off * 36e5;
+  return utc ? Date.UTC(y, mo - 1, d, +H, +M, +Sx) - off * 36e5 : new Date(y, mo - 1, d, +H, +M, +Sx).getTime();
 }
 const cleanSym = v => normSym(String(v || '').toUpperCase().replace(/PERPETUAL|PERP|SWAP|\s.*$/g, ''));
 function parseCSV(text) {
@@ -1094,29 +1118,58 @@ function parseCSV(text) {
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows.filter(r => r.some(x => String(x).trim() !== ''));
 }
+async function unzip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf); let e = buf.byteLength - 22; while (e > 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e <= 0) throw new Error('File Excel tidak valid');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true), files = {}, td = new TextDecoder();
+  for (let i = 0; i < n; i++) { const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = td.decode(u8.subarray(p + 46, p + 46 + nl)); files[name] = { meth, csz, off }; p += 46 + nl + xl + cl; }
+  const read = async name => { const f = files[name]; if (!f) return null; const ln = dv.getUint16(f.off + 26, true), le = dv.getUint16(f.off + 28, true), st = f.off + 30 + ln + le, data = u8.subarray(st, st + f.csz);
+    if (f.meth === 0) return td.decode(data); const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(ds).text(); };
+  return { files: Object.keys(files), read };
+}
+async function readXlsx(buf) {
+  const z = await unzip(buf), P = x => new DOMParser().parseFromString(x, 'application/xml');
+  const ssx = await z.read('xl/sharedStrings.xml'), ss = ssx ? [...P(ssx).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sheet = z.files.filter(f => /^xl\/worksheets\/sheet\d+\.xml$/.test(f)).sort()[0]; if (!sheet) throw new Error('Sheet tidak ditemukan');
+  const doc = P(await z.read(sheet)), rows = [];
+  const col = r => { let c = 0; for (const ch of r.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  for (const rw of doc.getElementsByTagName('row')) { const out = [];
+    for (const c of rw.getElementsByTagName('c')) { const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      let val = t === 's' ? ss[+(v && v.textContent)] : t === 'inlineStr' ? (is ? is.textContent : '') : (v ? v.textContent : '');
+      out[col(c.getAttribute('r') || 'A1')] = val ?? ''; }
+    rows.push(Array.from(out, x => x ?? '')); }
+  return rows;
+}
 function loadScript(src) { return new Promise((ok, no) => { if (window.XLSX) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat pembaca Excel (butuh internet)')); document.head.append(s); }); }
 async function readImpFile(f) {
   let rows;
   try {
-    if (/\.xlsx?$/i.test(f.name)) { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
+    if (/\.xlsx$/i.test(f.name)) rows = await readXlsx(await f.arrayBuffer());
+    else if (/\.xls$/i.test(f.name)) { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
     else rows = parseCSV(await f.text());
   } catch (e) { $('#impPrev').innerHTML = `<div class="aw bad">${esc(e.message || 'File tidak bisa dibaca')}</div>`; return; }
   const all = Object.values(FIELDS).flat().flatMap(f => f[2]);
   let hi = rows.slice(0, 15).findIndex(r => r.filter(c => all.some(k => nh(c).includes(k))).length >= 3); if (hi < 0) hi = 0;
-  imp.head = rows[hi].map(h => String(h).trim()); imp.rows = rows.slice(hi + 1).filter(r => r.length >= 3);
+  imp.head = rows[hi].map(h => String(h).trim()); imp.rows = rows.slice(hi + 1).filter(r => r.filter(c => String(c ?? '').trim() !== '').length >= 3);
   const H = imp.head.map(nh), has = ks => ks.some(k => H.some(h => h.includes(k)));
   $('#impMode').value = has(['entryprice', 'openprice']) && has(['closeprice', 'exitprice', 'closingprice']) ? 'pos' : 'fill';
-  if (H.some(h => h.includes('utc'))) $('#impTz').value = 'utc';
+  const pre = rows.slice(0, hi + 1).flat().join(' ') + ' ' + imp.head.join(' ') + ' ' + f.name.replace(/_/g, '+');
+  const tz = pre.match(/UTC\s*([+-])\s*(\d{1,2})/i);
+  [...$('#impTz').options].filter(o => o.value.startsWith('off')).forEach(o => o.remove());
+  if (tz) { const off = (tz[1] === '-' ? -1 : 1) * +tz[2]; $('#impTz').add(new Option('UTC' + (off >= 0 ? '+' : '') + off + ' (terdeteksi dari file)', 'off' + off)); $('#impTz').value = 'off' + off; }
+  else if (H.some(h => h.includes('utc'))) $('#impTz').value = 'utc';
   $('#impDrop').innerHTML = '📄 <b>' + esc(f.name) + '</b><br><span class="note">' + imp.rows.length + ' baris · ketuk untuk ganti file</span>';
   autoMap(); buildImp();
 }
 function autoMap() {
   const mode = $('#impMode').value, H = imp.head.map(nh), used = new Set(); imp.map = {};
-  FIELDS[mode].forEach(([k, , keys]) => { for (const key of keys) { const i = H.findIndex((h, j) => !used.has(j) && (h === key || h.startsWith(key) || h.includes(key))); if (i >= 0) { imp.map[k] = i; used.add(i); break; } } });
+  const tests = [(h, key) => h === key, (h, key) => h.startsWith(key), (h, key) => h.includes(key)];
+  FIELDS[mode].forEach(([k, , keys]) => { outer: for (const ts of tests) for (const key of keys) { const i = H.findIndex((h, j) => !used.has(j) && ts(h, key)); if (i >= 0) { imp.map[k] = i; used.add(i); break outer; } } });
   $('#impMap').innerHTML = `<h3>3. Cocokkan kolom <span class="note" style="font-weight:400">(sudah dideteksi otomatis, ubah jika keliru)</span></h3><div class="form">${FIELDS[mode].map(([k, lab]) => `<div><label>${lab}${REQ[mode].includes(k) ? ' *' : ''}</label><select data-map="${k}"><option value="">— tidak ada —</option>${imp.head.map((h, i) => `<option value="${i}" ${imp.map[k] === i ? 'selected' : ''}>${esc(h || 'Kolom ' + (i + 1))}</option>`).join('')}</select></div>`).join('')}</div>`;
 }
 function buildImp() {
-  const mode = $('#impMode').value, m = imp.map, utc = $('#impTz').value === 'utc', lev = num($('#impLev').value) || 10, inclOpen = $('#impOpen').value === '1';
+  const mode = $('#impMode').value, m = imp.map, utc = $('#impTz').value, lev = num($('#impLev').value) || 10, inclOpen = $('#impOpen').value === '1';
   const miss = REQ[mode].filter(k => m[k] == null);
   if (!imp.rows.length) return;
   if (miss.length) { imp.built = []; $('#impGo').disabled = true; $('#impPrev').innerHTML = `<div class="aw warn">Kolom wajib belum dipilih: ${miss.map(k => FIELDS[mode].find(f => f[0] === k)[1]).join(', ')}</div>`; return; }
@@ -1128,7 +1181,9 @@ function buildImp() {
       let qty = Math.abs(pnum(g(r, 'qty')) || 0); if (!qty && pnl != null && exit !== entry) qty = Math.abs(pnl / (sd * (exit - entry)));
       if (!qty) { skipped++; return; }
       const ot = ptime(g(r, 'open'), utc), ct = ptime(g(r, 'close'), utc) || ot;
-      out.push({ symbol: sym, side, lev, entry, exit, qty, margin: null, status: 'closed', openTime: ot || ct, closeTime: ct, pnlManual: pnl, fee: pnl != null ? 0 : null }); });
+      if (g(r, 'status') && /open|terbuka/i.test(g(r, 'status')) && !/closed|ditutup/i.test(g(r, 'status'))) { skipped++; return; }
+      const fee = S.autoFee ? +((entry + exit) * qty * S.fee / 100).toFixed(6) : 0;
+      out.push({ symbol: sym, side, lev, entry, exit, qty, margin: null, status: 'closed', openTime: ot || ct, closeTime: ct, pnlManual: pnl != null ? +(pnl - fee).toFixed(6) : null, fee, mode: g(r, 'mode') || '' }); });
   } else {
     const fills = imp.rows.map((r, i) => { const sd = /sell|jual|short/i.test(g(r, 'side')) ? -1 : /buy|beli|long/i.test(g(r, 'side')) ? 1 : 0;
       return { i, t: ptime(g(r, 'time'), utc), s: cleanSym(g(r, 'symbol')), sd, p: pnum(g(r, 'price')), q: Math.abs(pnum(g(r, 'qty')) || 0), fee: m.fee != null ? Math.abs(pnum(g(r, 'fee')) || 0) : 0, rp: m.pnl != null ? pnum(g(r, 'pnl')) : null }; })
@@ -1158,7 +1213,7 @@ function buildImp() {
   $('#impPrev').innerHTML = `<h3>4. Pratinjau</h3><div class="flex" style="gap:16px;font-size:13px"><span><b>${out.length}</b> trade baru</span><span>Total PnL <b class="num ${cls(st.net)}">${usd(st.net)}</b></span><span>Win ${f2(st.wr, 0)}%</span><span class="mu">${range}</span>${dup ? `<span class="mu">${dup} duplikat dilewati</span>` : ''}${skipped ? `<span class="mu">${skipped} baris dilewati</span>` : ''}${openN ? `<span class="mu">${openN} posisi belum ditutup ${inclOpen ? '(diimpor)' : '(dilewati)'}</span>` : ''}</div>
     <div class="scroll" style="max-height:260px;margin-top:8px"><table class="tbl"><tr><th>Buka</th><th>Koin</th><th>Arah</th><th class="r">Entry</th><th class="r">Exit</th><th class="r">Qty</th><th class="r">PnL</th><th>Durasi</th></tr>
     ${out.slice(0, 30).map(t => { const c = calc(t); return `<tr><td>${fdt(t.openTime)}</td><td>${esc(t.symbol.replace('USDT', ''))}</td><td><span class="pill ${t.side[0]}">${t.side}</span></td><td class="r num">${fp(t.entry)}</td><td class="r num">${t.exit ? fp(t.exit) : 'OPEN'}</td><td class="r num">${fp(t.qty)}</td><td class="r num ${cls(c.pnl)}">${c.pnl != null ? usd(c.pnl) : '–'}</td><td>${t.closeTime ? dur(t.closeTime - t.openTime) : ''}</td></tr>`; }).join('')}</table></div>
-    <div class="note" style="margin-top:6px">Leverage tidak tercatat di file Binance, jadi semua trade memakai leverage default di atas (memengaruhi margin &amp; ROE, tidak memengaruhi PnL). Ubah per trade lewat Edit bila perlu. SL, setup, dan emosi bisa dilengkapi belakangan.</div>`;
+    <div class="note" style="margin-top:6px">Leverage tidak tercatat di file Binance, jadi semua trade memakai leverage default di atas (memengaruhi margin &amp; ROE, tidak memengaruhi PnL). Ubah per trade lewat Edit bila perlu. ${mode === 'pos' ? '“Closing PNL” dari Binance belum dipotong fee, jadi fee diperkirakan ' + f2(S.fee, 3) + '% per sisi (ubah di Setelan). ' : ''}SL, setup, dan emosi bisa dilengkapi belakangan.</div>`;
 }
 function openImp() { $('#impLev').value = S.defLev || 10; imp = { head: [], rows: [], map: {}, built: [] }; $('#impMap').innerHTML = ''; $('#impPrev').innerHTML = ''; $('#impGo').disabled = true; $('#impGo').textContent = 'Impor trade';
   $('#impDrop').innerHTML = '📄 Ketuk untuk memilih file .csv / .xlsx<br><span class="note">atau seret file ke sini</span>'; $('#impFile').value = ''; $('#mImp').classList.add('on'); }
@@ -1170,7 +1225,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 /* ======================= NAV & EVENTS ======================= */
 function show(v) { $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); try { history.replaceState(null, '', '#' + v); } catch {}
-  if (v === 'dash') renderDash(); if (v === 'journal') renderJournal(); if (v === 'live') renderLive(); if (v === 'scan') { renderScan(); if (!Object.keys(market.ana).length) runScan(); } if (v === 'alerts') renderAlerts(); }
+  if (v === 'dash') renderDash(); if (v === 'journal') renderJournal(); if (v === 'live') renderLive(); if (v === 'scan') { renderScan(); if (!Object.keys(market.ana).length) runScan(); } if (v === 'alerts') renderAlerts(); if (v === 'set') netState(); }
 function refreshAll() { const v = ($$('#nav button.on')[0] || {}).dataset?.v || 'dash'; show(v); }
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
 $('#dashRange').onchange = renderDash;
@@ -1191,6 +1246,22 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.modal.on').forEach(m => m.classList.remove('on')); });
 $('#btnNew').onclick = () => openTrade(null);
+$('#connBox').onclick = () => { show('set'); netState(); setTimeout(() => $('#netCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
+function netState() { $('#netState').innerHTML = market.ok ? (market.src === 'fut' ? '✓ Data langsung dari Binance Futures.' : '⚠️ Server Futures tidak terjangkau, aplikasi memakai <b>harga spot Binance</b> sebagai cadangan (selisih harga dengan futures biasanya kecil, funding tidak tersedia).') + (market.err ? '<br><span class="mu">' + esc(market.err) + '</span>' : '') : '✗ Belum terhubung. ' + esc(market.err || ''); }
+async function netTest() {
+  const out = [], row = (ok, t, d) => out.push(`<div class="aw ${ok ? 'good' : 'bad'}">${ok ? '✓' : '✗'} <b>${t}</b> — ${esc(d)}</div>`), b = $('#btnNet');
+  b.disabled = true; b.textContent = 'Mengetes…'; $('#netRes').innerHTML = '';
+  const t0 = Date.now(); try { await getJ('/fapi/v1/ping', 1, 'fut'); row(true, 'API Futures (fapi.binance.com)', 'OK ' + (Date.now() - t0) + ' ms'); } catch (e) { row(false, 'API Futures (fapi.binance.com)', errTxt(e)); }
+  const wsOk = await new Promise(res => { try { const w = new WebSocket(WSB + 'btcusdt@markPrice@1s'); const to = setTimeout(() => { try { w.close(); } catch {} res(false); }, 7000); w.onmessage = () => { clearTimeout(to); w.close(); res(true); }; w.onerror = () => { clearTimeout(to); res(false); }; } catch { res(false); } });
+  row(wsOk, 'Harga live Futures (fstream.binance.com)', wsOk ? 'OK, harga real-time berjalan' : 'tidak tersambung');
+  const t1 = Date.now(); try { await getJ('/api/v3/ping', 1, 'spot'); row(true, 'Cadangan data spot (data-api.binance.vision)', 'OK ' + (Date.now() - t1) + ' ms'); } catch (e) { row(false, 'Cadangan data spot (data-api.binance.vision)', errTxt(e)); }
+  const allBad = !out.some(x => x.includes('good'));
+  out.push(`<p class="note" style="margin-top:8px">${allBad ? 'Semua server Binance tidak terjangkau dari jaringan ini. Biasanya karena jaringan/provider memblokir domain Binance. Coba pindah jaringan (WiFi ↔ data seluler). Pengaturan DNS pribadi di HP juga memengaruhi akses ini. Jurnal, import, dan evaluasi tetap berfungsi tanpa koneksi.' : out.filter(x => x.includes('good')).length < 3 ? 'Sebagian server terjangkau, aplikasi otomatis memakai yang berhasil.' : 'Semua koneksi normal.'}</p>`);
+  $('#netRes').innerHTML = out.join(''); b.disabled = false; b.textContent = '🔌 Tes koneksi';
+  await loadMarket(); netState(); wsSync();
+}
+$('#btnNet').onclick = netTest;
+
 $('#btnImp').onclick = openImp;
 $('#impFile').onchange = e => { const f = e.target.files[0]; if (f) readImpFile(f); };
 $('#impDrop').addEventListener('dragover', e => { e.preventDefault(); });
@@ -1240,7 +1311,7 @@ const start = (location.hash || '#dash').slice(1); show(['dash', 'journal', 'liv
   await loadMarket(); fixDemoOpen(); wsSync(); await refreshPosAna(); if ($('#v-live').classList.contains('on')) renderLive();
   if ($('#v-journal').classList.contains('on')) renderJournal(); scanAuto();
 })();
-setInterval(pollPrices, 5000);
+setInterval(pollPrices, 4000);
 setInterval(async () => { await loadMarket(); fixDemoOpen(); }, 60e3);
 setInterval(refreshPosAna, 60e3);
 }
